@@ -4,6 +4,15 @@ server:
 spring:
   application:
     name: study-community-service
+    cloud:
+      openfeign:
+        client:
+          config:
+            user-management-service:
+              url: http://127.0.0.1:8099
+
+            room-reservation-service:
+              url: http://127.0.0.1:8099
 
 eureka:
   client:
