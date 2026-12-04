@@ -4,15 +4,27 @@ server:
 spring:
   application:
     name: study-community-service
-    cloud:
-      openfeign:
-        client:
-          config:
-            user-management-service:
-              url: http://127.0.0.1:8099
 
-            room-reservation-service:
-              url: http://127.0.0.1:8099
+  cloud:
+    openfeign:
+      client:
+        config:
+          user-management-service:
+            url: http://127.0.0.1:8099
+          room-reservation-service:
+            url: http://127.0.0.1:8099
+
+  datasource:
+    url: jdbc:postgresql://localhost:5433/campusfind_community
+    username: community_app
+    password: ${COMMUNITY_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    open-in-view: false
 
 eureka:
   client:
@@ -21,3 +33,4 @@ eureka:
     fetch-registry: true
     serviceUrl:
       defaultZone: http://localhost:8761/eureka/
+
