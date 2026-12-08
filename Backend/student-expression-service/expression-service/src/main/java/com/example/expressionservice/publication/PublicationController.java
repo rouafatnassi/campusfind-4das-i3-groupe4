@@ -1,0 +1,68 @@
+package com.example.expressionservice.publication;
+
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.net.URI;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/publications")
+public class PublicationController {
+
+    private final PublicationService service;
+
+    public PublicationController(PublicationService service) {
+        this.service = service;
+    }
+
+    @PostMapping
+    public ResponseEntity<PublicationResponse> create(@Valid @RequestBody CreatePublicationRequest request) {
+        Publication publication = service.create(
+                request.auteurId(),
+                request.contenu(),
+                request.estAnonyme(),
+                request.categorie()
+        );
+        return ResponseEntity.created(URI.create("/api/publications/" + publication.getId()))
+                .body(PublicationResponse.from(publication));
+    }
+
+    @GetMapping
+    public List<PublicationResponse> findAll() {
+        return service.findAll().stream().map(PublicationResponse::from).toList();
+    }
+
+    @GetMapping("/{id}")
+    public PublicationResponse findById(@PathVariable Long id) {
+        return PublicationResponse.from(service.findById(id));
+    }
+
+    @PutMapping("/{id}")
+    public PublicationResponse update(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdatePublicationRequest request
+    ) {
+        Publication publication = service.update(
+                id,
+                request.contenu(),
+                request.estAnonyme(),
+                request.categorie()
+        );
+        return PublicationResponse.from(publication);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        service.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+}
