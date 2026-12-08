@@ -1,0 +1,66 @@
+package com.example.expressionservice.reaction;
+
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PagedModel;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.net.URI;
+
+@RestController
+@RequestMapping("/api/publications/{publicationId}/reactions")
+public class ReactionController {
+
+    private final ReactionService service;
+
+    public ReactionController(ReactionService service) {
+        this.service = service;
+    }
+
+    @PostMapping
+    public ResponseEntity<ReactionResponse> create(
+            @PathVariable Long publicationId,
+            @Valid @RequestBody CreateReactionRequest request
+    ) {
+        Reaction reaction = service.create(publicationId, request.utilisateurId(), request.type());
+        return ResponseEntity.created(URI.create(
+                        "/api/publications/" + publicationId + "/reactions/" + reaction.getUtilisateurId()
+                ))
+                .body(ReactionResponse.from(reaction));
+    }
+
+    @GetMapping
+    public PagedModel<ReactionResponse> findAll(
+            @PathVariable Long publicationId,
+            @PageableDefault(size = 20) Pageable pageable
+    ) {
+        return new PagedModel<>(service.findAll(publicationId, pageable).map(ReactionResponse::from));
+    }
+
+    @PutMapping("/{utilisateurId}")
+    public ReactionResponse update(
+            @PathVariable Long publicationId,
+            @PathVariable Integer utilisateurId,
+            @Valid @RequestBody UpdateReactionRequest request
+    ) {
+        return ReactionResponse.from(service.update(publicationId, utilisateurId, request.type()));
+    }
+
+    @DeleteMapping("/{utilisateurId}")
+    public ResponseEntity<Void> delete(
+            @PathVariable Long publicationId,
+            @PathVariable Integer utilisateurId
+    ) {
+        service.delete(publicationId, utilisateurId);
+        return ResponseEntity.noContent().build();
+    }
+}
