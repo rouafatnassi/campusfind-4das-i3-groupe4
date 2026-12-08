@@ -1,6 +1,9 @@
 package com.example.expressionservice.publication;
 
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/publications")
@@ -37,8 +39,8 @@ public class PublicationController {
     }
 
     @GetMapping
-    public List<PublicationResponse> findAll() {
-        return service.findAll().stream().map(PublicationResponse::from).toList();
+    public PagedModel<PublicationResponse> findAll(@PageableDefault(size = 20) Pageable pageable) {
+        return new PagedModel<>(service.findAll(pageable).map(PublicationResponse::from));
     }
 
     @GetMapping("/{id}")

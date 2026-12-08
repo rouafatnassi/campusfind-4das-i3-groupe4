@@ -2,8 +2,8 @@ package com.example.expressionservice.publication;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @Service
 @Transactional
@@ -20,13 +20,14 @@ public class PublicationService {
     }
 
     @Transactional(readOnly = true)
-    public List<Publication> findAll() {
-        return repository.findAllByOrderByDateCreationDesc();
+    public Page<Publication> findAll(Pageable pageable) {
+        return repository.findAllByStatutOrderByDateCreationDesc("PUBLISHED", pageable);
     }
 
     @Transactional(readOnly = true)
     public Publication findById(Long id) {
-        return repository.findById(id).orElseThrow(() -> new PublicationNotFoundException(id));
+        return repository.findByIdAndStatut(id, "PUBLISHED")
+                .orElseThrow(() -> new PublicationNotFoundException(id));
     }
 
     public Publication update(Long id, String contenu, boolean estAnonyme, PublicationCategory categorie) {

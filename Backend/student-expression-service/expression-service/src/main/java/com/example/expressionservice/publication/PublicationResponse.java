@@ -15,7 +15,7 @@ public record PublicationResponse(
     public static PublicationResponse from(Publication publication) {
         return new PublicationResponse(
                 publication.getId(),
-                publication.getAuteurId(),
+                publication.isEstAnonyme() ? null : publication.getAuteurId(),
                 publication.getContenu(),
                 publication.isEstAnonyme(),
                 publication.getCategorie(),

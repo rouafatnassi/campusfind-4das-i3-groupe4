@@ -105,4 +105,8 @@ public class Publication {
         this.estAnonyme = estAnonyme;
         this.categorie = categorie;
     }
+
+    public void setStatut(String statut) {
+        this.statut = statut;
+    }
 }
