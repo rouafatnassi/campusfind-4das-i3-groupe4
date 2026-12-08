@@ -22,6 +22,7 @@ public class Message {
     private LocalDateTime dateEnvoi;
 
     private String nomExpediteur;
+    private Long idExpediteur;
 
     @ManyToOne
     @JoinColumn(name = "id_annonce")

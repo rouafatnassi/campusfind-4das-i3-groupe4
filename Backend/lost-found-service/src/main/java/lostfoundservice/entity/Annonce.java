@@ -40,6 +40,7 @@ public class Annonce {
     private StatutAnnonce statut;
 
     private String nomPublieur;
+    private Long idPublieur;
     @OneToMany(mappedBy = "annonce", cascade = CascadeType.ALL,orphanRemoval = true)
     @JsonIgnore
     private List<Message> messages = new ArrayList<>();

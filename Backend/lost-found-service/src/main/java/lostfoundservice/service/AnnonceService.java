@@ -6,21 +6,54 @@ import lostfoundservice.repository.AnnonceRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-
+import lostfoundservice.client.UserClient;
+import lostfoundservice.dto.UserDTO;
+import lostfoundservice.producer.AnnonceProducer;
 @Service
 public class AnnonceService {
 
     private final AnnonceRepository annonceRepository;
+    private final UserClient userClient ;
+    private final AnnonceProducer annonceProducer;
+    public AnnonceService(
+            AnnonceRepository annonceRepository,
+            UserClient userClient,
+            AnnonceProducer annonceProducer) {
 
-    public AnnonceService(AnnonceRepository annonceRepository) {
         this.annonceRepository = annonceRepository;
+        this.userClient = userClient;
+        this.annonceProducer = annonceProducer;
     }
 
     // Ajouter une annonce
     public Annonce ajouterAnnonce(Annonce annonce) {
-        return annonceRepository.save(annonce);
-    }
 
+        // Vérifier que l'identifiant du publieur est fourni
+        if (annonce.getIdPublieur() == null) {
+            throw new RuntimeException("L'identifiant du publieur est obligatoire.");
+        }
+
+        // Récupérer les informations de l'utilisateur
+        UserDTO utilisateur = userClient.findById(annonce.getIdPublieur());
+
+        // Construire le nom complet du publieur
+        String nomComplet = utilisateur.prenom() + " " + utilisateur.nom();
+
+        // Affecter automatiquement le nom du publieur
+        annonce.setNomPublieur(nomComplet);
+
+        // Enregistrer l'annonce
+        Annonce annonceEnregistree = annonceRepository.save(annonce);
+
+        // Construire le message
+        String message = "Nouvelle annonce disponible : "
+                + annonceEnregistree.getTitre();
+
+        // Envoyer le message à RabbitMQ
+        annonceProducer.envoyerNotification(message);
+
+        return annonceEnregistree;
+    }
     // Afficher toutes les annonces
     public List<Annonce> afficherAnnonces() {
         return annonceRepository.findAll();

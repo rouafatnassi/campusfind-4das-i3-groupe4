@@ -10,22 +10,30 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
-
+import lostfoundservice.client.UserClient;
+import lostfoundservice.dto.UserDTO;
 @Service
 public class MessageService {
 
     private final MessageRepository messageRepository;
     private final AnnonceRepository annonceRepository;
-
+    private final UserClient userClient;
     public MessageService(MessageRepository messageRepository,
-                          AnnonceRepository annonceRepository) {
+                          AnnonceRepository annonceRepository,UserClient userClient) {
         this.messageRepository = messageRepository;
         this.annonceRepository = annonceRepository;
+        this.userClient = userClient;
     }
 
     // Ajouter un message sous une annonce
     public Message ajouterMessage(Integer idAnnonce, Message message) {
 
+        // Vérifier que l'identifiant de l'expéditeur est fourni
+        if (message.getIdExpediteur() == null) {
+            throw new RuntimeException("L'identifiant de l'expéditeur est obligatoire.");
+        }
+
+        // Rechercher l'annonce
         Annonce annonce = annonceRepository.findById(idAnnonce)
                 .orElseThrow(() ->
                         new RuntimeException("Annonce introuvable avec id : " + idAnnonce));
@@ -37,10 +45,15 @@ public class MessageService {
             );
         }
 
-        // Associer le message à l'annonce
-        message.setAnnonce(annonce);
+        // Récupérer les informations de l'expéditeur depuis User Management
+        UserDTO utilisateur = userClient.findById(message.getIdExpediteur());
 
-        // Définir automatiquement la date d'envoi
+        // Construire le nom complet de l'expéditeur
+        String nomComplet = utilisateur.prenom() + " " + utilisateur.nom();
+
+        // Affecter automatiquement les informations du message
+        message.setNomExpediteur(nomComplet);
+        message.setAnnonce(annonce);
         message.setDateEnvoi(LocalDateTime.now());
 
         return messageRepository.save(message);
