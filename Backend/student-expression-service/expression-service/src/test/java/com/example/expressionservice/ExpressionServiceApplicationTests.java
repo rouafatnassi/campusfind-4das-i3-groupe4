@@ -1,13 +1,21 @@
 package com.example.expressionservice;
 
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
+import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
@@ -26,6 +34,9 @@ class ExpressionServiceApplicationTests {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @MockitoBean
+    private RabbitTemplate rabbitTemplate;
 
     @BeforeEach
     void clearDatabase() {
@@ -157,6 +168,17 @@ class ExpressionServiceApplicationTests {
         String replyLocation = reply.getResponse().getHeader("Location");
         String replyBody = reply.getResponse().getContentAsString();
         assertTrue(replyBody.contains("\"parentCommentaireId\":" + rootId));
+        ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
+        Mockito.verify(rabbitTemplate, Mockito.times(2)).send(
+                ArgumentMatchers.eq("campusfind.notifications"),
+                ArgumentMatchers.eq("PostCommented"),
+                messageCaptor.capture()
+        );
+        String eventJson = new String(messageCaptor.getAllValues().getFirst().getBody(), StandardCharsets.UTF_8);
+        assertTrue(eventJson.contains("\"sourceService\":\"expression-service\""));
+        assertTrue(eventJson.contains("\"eventType\":\"PostCommented\""));
+        assertTrue(eventJson.contains("\"recipientIds\":["));
+        assertTrue(eventJson.contains("\"commenterId\":10"));
 
         mockMvc.perform(get(commentsPath))
                 .andExpect(status().isOk())

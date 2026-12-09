@@ -3,6 +3,7 @@ package com.example.expressionservice.commentaire;
 import com.example.expressionservice.publication.Publication;
 import com.example.expressionservice.publication.PublicationNotFoundException;
 import com.example.expressionservice.publication.PublicationRepository;
+import com.example.expressionservice.notification.NotificationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -14,10 +15,16 @@ public class CommentService {
 
     private final CommentaireRepository commentRepository;
     private final PublicationRepository publicationRepository;
+    private final NotificationEventPublisher notificationEventPublisher;
 
-    public CommentService(CommentaireRepository commentRepository, PublicationRepository publicationRepository) {
+    public CommentService(
+            CommentaireRepository commentRepository,
+            PublicationRepository publicationRepository,
+            NotificationEventPublisher notificationEventPublisher
+    ) {
         this.commentRepository = commentRepository;
         this.publicationRepository = publicationRepository;
+        this.notificationEventPublisher = notificationEventPublisher;
     }
 
     public Commentaire create(Long publicationId, Integer auteurId, String contenu, Long parentId) {
@@ -26,7 +33,9 @@ public class CommentService {
         if (parent != null && !parent.getPublication().getId().equals(publicationId)) {
             throw new IllegalArgumentException("La réponse doit appartenir à la même publication");
         }
-        return commentRepository.save(new Commentaire(publication, auteurId, parent, contenu));
+        Commentaire comment = commentRepository.save(new Commentaire(publication, auteurId, parent, contenu));
+        notificationEventPublisher.publishPostCommented(comment);
+        return comment;
     }
 
     @Transactional(readOnly = true)
