@@ -1,3 +1,4 @@
+
 package study_community_service.client;
 
 import org.springframework.cloud.openfeign.FeignClient;
@@ -8,6 +9,7 @@ import study_community_service.dto.DisponibiliteSalleDto;
 
 @FeignClient(
         name = "room-reservation-service",
+        contextId = "roomReservationMockClient",
         url = "${mock.s6.base-url}"
 )
 public interface RoomReservationClient {
