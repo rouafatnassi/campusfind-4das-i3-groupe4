@@ -1,97 +1,92 @@
-import { Component, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, inject, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { CommunityApi, errorText, initials } from './core/community-api';
+import { Api } from './core/api';
+import { Journal } from './core/journal';
+import { Ui } from './core/ui';
+import { Avatar } from './components/avatar';
+import { nomAffiche } from './core/labels';
 
 @Component({
   selector: 'app-root',
-  standalone: true,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, FormsModule],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, FormsModule, Avatar],
   template: `
-    <div class="app-shell">
+    <div class="app">
       <aside class="sidebar">
-        <a routerLink="/" class="brand" aria-label="CampusFind — accueil">
-          <span class="brand-mark"><span>✦</span></span>
-          <span class="brand-copy"><b>campus<span>find</span></b><small>LA VIE DE CAMPUS, ENSEMBLE</small></span>
-        </a>
+        <a routerLink="/" class="logo"><span class="logo-icone">CF</span> CampusFind</a>
+        <span class="sous-logo">Study Community</span>
 
-        <div class="sidebar-section-title">ESPACE ÉTUDIANT</div>
-        <nav aria-label="Navigation principale">
-          <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}" class="nav-link">
-            <span class="nav-icon">▦</span> Tableau de bord
-          </a>
-          <a routerLink="/groupes" routerLinkActive="active" class="nav-link">
-            <span class="nav-icon">◉</span> Groupes d'étude
-          </a>
-          <a routerLink="/seances" routerLinkActive="active" class="nav-link">
-            <span class="nav-icon">▤</span> Mes séances
-          </a>
+        <nav>
+          <a routerLink="/" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }">Tableau de bord</a>
+          <a routerLink="/groupes" routerLinkActive="on">Groupes d'étude</a>
+          <a routerLink="/seances" routerLinkActive="on">Mes séances</a>
+          <a routerLink="/matieres" routerLinkActive="on">Matières</a>
         </nav>
 
-        <div class="sidebar-spacer"></div>
-        <div class="focus-card">
-          <span class="focus-illustration">✳</span>
-          <b>Chaque progrès compte.</b>
-          <p>Apprendre ensemble, c'est aller plus loin.</p>
-          <a routerLink="/groupes" class="focus-link">Explorer les groupes <span>↗</span></a>
+        <div class="profil">
+          <app-avatar [id]="api.etudiant()" [taille]="36" />
+          <div>
+            <small class="muet">Connecté en tant que</small>
+            <select [ngModel]="api.etudiant()" (ngModelChange)="api.changerEtudiant($event)" aria-label="Changer d'étudiant">
+              @for (e of etudiants; track e) { <option [value]="e">{{ nom(e) }}</option> }
+            </select>
+          </div>
         </div>
-        <div class="sidebar-foot"><span class="status-dot"></span> Study Community Service <span class="v-dot">v1.0</span></div>
       </aside>
 
-      <div class="content-shell">
-        <header class="topbar">
-          <div class="topbar-path"><span>CampusFind</span> <span class="slash">/</span> Communauté étudiante</div>
-          <div class="topbar-actions">
-            <div class="demo-label"><span class="demo-indicator"></span> MODE DÉMONSTRATION</div>
-            <button class="user-chip" type="button" (click)="showUser = !showUser" aria-label="Changer d'utilisateur de démonstration">
-              <span class="avatar avatar-teal">{{ avatar(api.actor()) }}</span>
-              <span class="user-chip-name">{{ api.actor() }}</span>
-              <span class="chevron">⌄</span>
-            </button>
-          </div>
-          @if (showUser) {
-            <div class="user-popover">
-              <b>Changer de profil de démo</b>
-              <p>Essaie différents rôles et adhésions.</p>
-              <label for="demo-user">Identifiant étudiant</label>
-              <input id="demo-user" [(ngModel)]="draftUser" placeholder="ex. roua.fatnassi" (keydown.enter)="applyUser()">
-              @if (userError) { <span class="form-error">{{userError}}</span> }
-              <button class="btn btn-primary btn-full" type="button" (click)="applyUser()">Utiliser ce profil</button>
-              <div class="quick-users">
-                <button type="button" (click)="chooseUser('roua.fatnassi')">Roua</button>
-                <button type="button" (click)="chooseUser('amine.benali')">Amine</button>
-                <button type="button" (click)="chooseUser('sarra.trabelsi')">Sarra</button>
-              </div>
-              <small>Ce sélecteur sert uniquement à la démo locale. Authentification Keycloak à intégrer.</small>
-            </div>
-          }
-        </header>
-
-        <main class="page-container"><router-outlet /></main>
-        <footer class="footer">© CampusFind · Study Community Service <span>Conçu pour étudier ensemble, simplement.</span></footer>
-      </div>
+      <main class="contenu"><router-outlet /></main>
     </div>
-    <nav class="mobile-nav" aria-label="Navigation mobile">
-      <a routerLink="/" routerLinkActive="mobile-active" [routerLinkActiveOptions]="{exact:true}"><span>▦</span>Accueil</a>
-      <a routerLink="/groupes" routerLinkActive="mobile-active"><span>◉</span>Groupes</a>
-      <a routerLink="/seances" routerLinkActive="mobile-active"><span>▤</span>Séances</a>
-    </nav>
+
+    <!-- Notifications -->
+    <div class="toasts">
+      @for (t of ui.toasts(); track t.id) { <div class="toast" [class.ko]="t.type === 'ko'">{{ t.texte }}</div> }
+    </div>
+
+    <!-- Boite de confirmation -->
+    @if (ui.confirmation(); as c) {
+      <div class="overlay" (click)="ui.repondre(false)">
+        <div class="modal petit" (click)="$event.stopPropagation()">
+          <div class="modal-corps">
+            <p>{{ c.message }}</p>
+            <div class="boutons">
+              <button class="sec" (click)="ui.repondre(false)">Annuler</button>
+              <button class="danger plein" (click)="ui.repondre(true)">{{ c.bouton }}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Console API : codes HTTP de chaque requete (pour les tests du CRUD) -->
+    <button class="console-bouton" (click)="console.set(!console())">
+      Console API @if (erreurs() > 0) { <span class="pastille">{{ erreurs() }}</span> }
+    </button>
+    @if (console()) {
+      <section class="console">
+        <header><b>Console API</b> <small class="muet">toutes les requêtes passent par la Gateway :8090</small>
+          <span class="espace"></span>
+          <button class="lien" (click)="journal.vider()">vider</button>
+          <button class="icone" (click)="console.set(false)">✕</button>
+        </header>
+        <div class="console-lignes">
+          @for (l of journal.lignes(); track $index) {
+            <div class="req" [class.ko]="!l.ok">
+              <span>{{ l.heure }}</span><span class="code">{{ l.status }}</span>
+              <span>{{ l.methode }}</span><span class="u">{{ l.url }}</span>
+              @if (!l.ok) { <span class="err">{{ l.message }}</span> }
+            </div>
+          } @empty { <p class="muet">Aucune requête.</p> }
+        </div>
+      </section>
+    }
   `
 })
 export class AppComponent {
-  readonly api = inject(CommunityApi);
-  private router = inject(Router);
-  showUser = false;
-  draftUser = this.api.actor();
-  userError = '';
-  avatar = initials;
-
-  chooseUser(value: string) { this.draftUser = value; this.applyUser(); }
-  applyUser() {
-    try {
-      this.api.changeActor(this.draftUser);
-      this.showUser = false; this.userError = '';
-      this.router.navigateByUrl('/').then(() => window.location.reload());
-    } catch (err) { this.userError = errorText(err); }
-  }
+  api = inject(Api);
+  ui = inject(Ui);
+  journal = inject(Journal);
+  console = signal(false);
+  etudiants = ['roua.fatnassi', 'amine.benali', 'sarra.trabelsi'];
+  nom = nomAffiche;
+  erreurs = () => this.journal.lignes().filter(l => !l.ok).length;
 }

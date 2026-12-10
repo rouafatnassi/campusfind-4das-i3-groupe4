@@ -27,6 +27,9 @@ public class Matiere {
     @PrePersist
     void onCreate() { creeLe = LocalDateTime.now(); }
 
+    /** Methode du diagramme de classes : une matiere desactivee n'accepte plus de nouveaux groupes. */
+    public void desactiver() { this.active = false; }
+
     public Long getId() { return id; }
     public String getCode() { return code; }
     public void setCode(String code) { this.code = code; }

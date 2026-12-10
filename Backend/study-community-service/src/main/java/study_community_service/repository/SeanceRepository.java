@@ -11,6 +11,7 @@ import java.util.Optional;
 
 public interface SeanceRepository extends JpaRepository<SeanceRevision, Long> {
     List<SeanceRevision> findByGroupeIdOrderByDebutAsc(Long groupeId);
+    List<SeanceRevision> findByGroupeIdInOrderByDebutAsc(List<Long> groupeIds);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from SeanceRevision s where s.id = :id")
     Optional<SeanceRevision> verrouiller(@Param("id") Long id);

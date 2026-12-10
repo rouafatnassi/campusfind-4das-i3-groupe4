@@ -6,4 +6,5 @@ import java.util.List;
 
 public interface MessageRepository extends JpaRepository<MessageGroupe, Long> {
     List<MessageGroupe> findByGroupeIdAndSupprimeLeIsNullOrderByEnvoyeLeAsc(Long groupeId);
+    void deleteByGroupeId(Long groupeId);
 }

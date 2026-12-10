@@ -10,4 +10,5 @@ public interface ParticipationRepository extends JpaRepository<ParticipationSean
     Optional<ParticipationSeance> findBySeanceIdAndEtudiantId(Long seanceId, String etudiantId);
     long countBySeanceIdAndStatut(Long seanceId, StatutParticipation statut);
     List<ParticipationSeance> findBySeanceIdOrderByInscritLeAsc(Long seanceId);
+    void deleteBySeanceId(Long seanceId);
 }

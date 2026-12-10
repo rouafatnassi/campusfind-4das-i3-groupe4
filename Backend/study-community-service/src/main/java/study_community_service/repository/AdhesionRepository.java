@@ -12,4 +12,5 @@ public interface AdhesionRepository extends JpaRepository<AdhesionGroupe, Long> 
     List<AdhesionGroupe> findByGroupeIdOrderByDemandeLeAsc(Long groupeId);
     List<AdhesionGroupe> findByEtudiantIdAndStatut(String etudiantId, StatutAdhesion statut);
     List<AdhesionGroupe> findByGroupeIdAndStatut(Long groupeId, StatutAdhesion statut);
+    void deleteByGroupeId(Long groupeId);
 }

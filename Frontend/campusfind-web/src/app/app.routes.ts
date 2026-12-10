@@ -1,13 +1,19 @@
 import { Routes } from '@angular/router';
-import { HomePage } from './pages/home.page';
-import { GroupsPage } from './pages/groups.page';
-import { GroupPage } from './pages/group.page';
-import { SessionsPage } from './pages/sessions.page';
+import { TableauDeBordPage } from './pages/tableau-de-bord.page';
+import { GroupesPage } from './pages/groupes.page';
+import { GroupePage } from './pages/groupe.page';
+import { SeancesPage } from './pages/seances.page';
+import { MatieresPage } from './pages/matieres.page';
+import { OpenFeignPage } from './pages/openfeign.page';
+import { RabbitPage } from './pages/rabbitmq.page';
 
 export const routes: Routes = [
-  { path: '', component: HomePage, title: 'Accueil · CampusFind' },
-  { path: 'groupes', component: GroupsPage, title: 'Groupes · CampusFind' },
-  { path: 'groupes/:id', component: GroupPage, title: 'Détails du groupe · CampusFind' },
-  { path: 'seances', component: SessionsPage, title: 'Mes séances · CampusFind' },
+  { path: '', component: TableauDeBordPage, title: 'Tableau de bord · CampusFind' },
+  { path: 'groupes', component: GroupesPage, title: "Groupes d'étude · CampusFind" },
+  { path: 'groupes/:id', component: GroupePage, title: 'Groupe · CampusFind' },
+  { path: 'seances', component: SeancesPage, title: 'Mes séances · CampusFind' },
+  { path: 'matieres', component: MatieresPage, title: 'Matières · CampusFind' },
+  { path: 'tests/openfeign', component: OpenFeignPage, title: 'Test OpenFeign · CampusFind' },
+  { path: 'tests/rabbitmq', component: RabbitPage, title: 'Test RabbitMQ · CampusFind' },
   { path: '**', redirectTo: '' }
 ];

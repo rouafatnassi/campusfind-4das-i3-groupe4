@@ -1,0 +1,19 @@
+ Backend/api-gateway/.gitattributes                 |   2 [32m+[m
+ Backend/api-gateway/.gitignore                     |  33 [32m+++[m
+ .../.mvn/wrapper/maven-wrapper.properties          |   3 [32m+[m
+ Backend/api-gateway/mvnw                           | 295 [32m+++++++++++++++++++++[m
+ Backend/api-gateway/mvnw.cmd                       | 189 [32m+++++++++++++[m
+ Backend/api-gateway/pom.xml                        |  86 [32m++++++[m
+ .../api_gateway/ApiGatewayApplication.java         |  13 [32m+[m
+ .../src/main/resources/application.properties      |  10 [32m+[m
+ .../api_gateway/ApiGatewayApplicationTests.java    |  13 [32m+[m
+ Backend/eureka-server/.gitattributes               |   2 [32m+[m
+ Backend/eureka-server/.gitignore                   |  33 [32m+++[m
+ .../.mvn/wrapper/maven-wrapper.properties          |   3 [32m+[m
+ Backend/eureka-server/mvnw                         | 295 [32m+++++++++++++++++++++[m
+ Backend/eureka-server/mvnw.cmd                     | 189 [32m+++++++++++++[m
+ Backend/eureka-server/pom.xml                      |  66 [32m+++++[m
+ .../eureka_server/EurekaServerApplication.java     |  15 [32m++[m
+ .../src/main/resources/application.properties      |  10 [32m+[m
+ .../EurekaServerApplicationTests.java              |  13 [32m+[m
+ 18 files changed, 1270 insertions(+)

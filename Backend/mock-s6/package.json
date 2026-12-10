@@ -1,0 +1,9 @@
+{
+  "name": "mock-s6",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mock de MS1 (User Management) et MS2 (Room Reservation) pour tester OpenFeign tant que ces services n'existent pas",
+  "main": "mock-s6.js",
+  "scripts": { "start": "node mock-s6.js" },
+  "dependencies": { "eureka-js-client": "^4.5.0" }
+}

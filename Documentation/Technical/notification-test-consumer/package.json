@@ -1,0 +1,12 @@
+{
+  "name": "campusfind-s7-rabbitmq-test",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Consommateur de test S7, pas le vrai Notification Service",
+  "scripts": {
+    "start": "node consume.js"
+  },
+  "dependencies": {
+    "amqplib": "^0.10.0"
+  }
+}

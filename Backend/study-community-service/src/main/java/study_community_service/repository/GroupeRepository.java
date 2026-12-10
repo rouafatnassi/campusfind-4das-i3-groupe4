@@ -12,6 +12,8 @@ import java.util.Optional;
 
 public interface GroupeRepository extends JpaRepository<GroupeEtude, Long> {
     List<GroupeEtude> findByStatutOrderByCreeLeDesc(StatutGroupe statut);
+    List<GroupeEtude> findAllByOrderByCreeLeDesc();
+    boolean existsByMatiereId(Long matiereId);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select g from GroupeEtude g where g.id = :id")
     Optional<GroupeEtude> verrouiller(@Param("id") Long id);
