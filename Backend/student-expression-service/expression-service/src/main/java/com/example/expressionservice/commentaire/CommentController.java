@@ -1,6 +1,7 @@
 package com.example.expressionservice.commentaire;
 
 import jakarta.validation.Valid;
+import com.example.expressionservice.user.UserManagementClient;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PagedModel;
 import org.springframework.data.web.PageableDefault;
@@ -21,9 +22,11 @@ import java.net.URI;
 public class CommentController {
 
     private final CommentService service;
+    private final UserManagementClient userManagementClient;
 
-    public CommentController(CommentService service) {
+    public CommentController(CommentService service, UserManagementClient userManagementClient) {
         this.service = service;
+        this.userManagementClient = userManagementClient;
     }
 
     @PostMapping
@@ -31,6 +34,7 @@ public class CommentController {
             @PathVariable Long publicationId,
             @Valid @RequestBody CreateCommentRequest request
     ) {
+        userManagementClient.getUserById(request.auteurId());
         Commentaire comment = service.create(
                 publicationId,
                 request.auteurId(),

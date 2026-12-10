@@ -1,6 +1,7 @@
 package com.example.expressionservice.reaction;
 
 import jakarta.validation.Valid;
+import com.example.expressionservice.user.UserManagementClient;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PagedModel;
 import org.springframework.data.web.PageableDefault;
@@ -21,9 +22,11 @@ import java.net.URI;
 public class ReactionController {
 
     private final ReactionService service;
+    private final UserManagementClient userManagementClient;
 
-    public ReactionController(ReactionService service) {
+    public ReactionController(ReactionService service, UserManagementClient userManagementClient) {
         this.service = service;
+        this.userManagementClient = userManagementClient;
     }
 
     @PostMapping
@@ -31,6 +34,7 @@ public class ReactionController {
             @PathVariable Long publicationId,
             @Valid @RequestBody CreateReactionRequest request
     ) {
+        userManagementClient.getUserById(request.utilisateurId());
         Reaction reaction = service.create(publicationId, request.utilisateurId(), request.type());
         return ResponseEntity.created(URI.create(
                         "/api/publications/" + publicationId + "/reactions/" + reaction.getUtilisateurId()
@@ -52,6 +56,7 @@ public class ReactionController {
             @PathVariable Integer utilisateurId,
             @Valid @RequestBody UpdateReactionRequest request
     ) {
+        userManagementClient.getUserById(utilisateurId);
         return ReactionResponse.from(service.update(publicationId, utilisateurId, request.type()));
     }
 
@@ -60,6 +65,7 @@ public class ReactionController {
             @PathVariable Long publicationId,
             @PathVariable Integer utilisateurId
     ) {
+        userManagementClient.getUserById(utilisateurId);
         service.delete(publicationId, utilisateurId);
         return ResponseEntity.noContent().build();
     }

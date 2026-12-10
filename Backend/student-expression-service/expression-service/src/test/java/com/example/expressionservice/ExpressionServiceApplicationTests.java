@@ -14,6 +14,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import com.example.expressionservice.user.UserManagementClient;
 
 import java.nio.charset.StandardCharsets;
 
@@ -37,6 +38,9 @@ class ExpressionServiceApplicationTests {
 
     @MockitoBean
     private RabbitTemplate rabbitTemplate;
+
+    @MockitoBean
+    private UserManagementClient userManagementClient;
 
     @BeforeEach
     void clearDatabase() {
@@ -64,6 +68,7 @@ class ExpressionServiceApplicationTests {
                                 """))
                 .andExpect(status().isCreated())
                 .andReturn();
+        Mockito.verify(userManagementClient).getUserById(42);
         String location = created.getResponse().getHeader("Location");
         assertTrue(location != null && !location.isBlank());
 

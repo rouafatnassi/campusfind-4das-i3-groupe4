@@ -42,4 +42,5 @@ public class ApiExceptionHandler {
     public ProblemDetail handleBadRequest(IllegalArgumentException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
     }
+
 }
