@@ -1,0 +1,35 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:issues_db;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  rabbitmq:
+    connection-timeout: 1s
+  cloud:
+    config:
+      enabled: false
+    discovery:
+      enabled: false
+    service-registry:
+      auto-registration:
+        enabled: false
+
+eureka:
+  client:
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false
+
+app:
+  storage:
+    photos-dir: target/test-photos
+    public-base-url: http://localhost:8086/api/issues/photos/files
+
+management:
+  health:
+    rabbit:
+      enabled: false
