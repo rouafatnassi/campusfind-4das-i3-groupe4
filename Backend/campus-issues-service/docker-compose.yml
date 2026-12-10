@@ -1,0 +1,56 @@
+services:
+  issues-db:
+    image: postgres:16-alpine
+    container_name: freespace-issues-db
+    environment:
+      POSTGRES_DB: issues_db
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "5436:5432"
+    volumes:
+      - issues_db_data:/var/lib/postgresql/data
+    networks:
+      - freespace-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d issues_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  serviceissues:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: freespace-serviceissues
+    ports:
+      - "8086:8086"
+    environment:
+      SERVER_PORT: 8086
+      DB_HOST: issues-db
+      DB_PORT: 5432
+      DB_NAME: issues_db
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      RABBITMQ_HOST: ${RABBITMQ_HOST:-rabbitmq}
+      RABBITMQ_PORT: ${RABBITMQ_PORT:-5672}
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      EUREKA_ENABLED: ${EUREKA_ENABLED:-true}
+      EUREKA_URI: ${EUREKA_URI:-http://eureka-server:8761/eureka}
+      CONFIG_ENABLED: ${CONFIG_ENABLED:-false}
+      CONFIG_IMPORT: ${CONFIG_IMPORT:-optional:configserver:http://config-server:8888}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
+    depends_on:
+      issues-db:
+        condition: service_healthy
+    networks:
+      - freespace-net
+
+volumes:
+  issues_db_data:
+
+networks:
+  freespace-net:
+    name: freespace-net
+    driver: bridge
