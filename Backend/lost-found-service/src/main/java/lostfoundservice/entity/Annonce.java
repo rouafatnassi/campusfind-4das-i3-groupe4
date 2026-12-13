@@ -39,6 +39,7 @@ public class Annonce {
     @Enumerated(EnumType.STRING)
     private StatutAnnonce statut;
 
+    private Long idPublieur;
     private String nomPublieur;
     @OneToMany(mappedBy = "annonce", cascade = CascadeType.ALL,orphanRemoval = true)
     @JsonIgnore

@@ -21,6 +21,7 @@ public class Message {
 
     private LocalDateTime dateEnvoi;
 
+    private Long idExpediteur;
     private String nomExpediteur;
 
     @ManyToOne

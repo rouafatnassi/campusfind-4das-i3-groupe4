@@ -19,12 +19,10 @@ public class ApiGatewayApplication {
 	public RouteLocator gatewayRoutes(RouteLocatorBuilder builder) {
 		return builder.routes()
 
-				// Route statique vers Lost & Found - Annonces
 				.route("lost-found-annonces", r -> r
 						.path("/api/annonces/**")
 						.uri("lb://lost-found-service"))
 
-				// Route statique vers Lost & Found - Messages
 				.route("lost-found-messages", r -> r
 						.path("/api/messages/**")
 						.uri("lb://lost-found-service"))
