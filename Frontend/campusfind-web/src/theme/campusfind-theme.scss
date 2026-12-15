@@ -1,0 +1,324 @@
+/* =====================================================================
+   CAMPUSFIND · THÈME COMMUN À TOUS LES MICROSERVICES
+   ---------------------------------------------------------------------
+   Idée directrice : la signalétique d'un campus.
+   Chaque service a SA couleur, comme une ligne de métro : la même dans
+   le menu, les en-têtes, les onglets et les jauges.
+
+   Règles pour l'équipe :
+   1. Aucune couleur en dur dans vos pages : utilisez var(--...).
+   2. Réutilisez les classes de ce fichier (bouton, carte, badge, champ...).
+   3. La couleur de votre service est appliquée automatiquement dans
+      l'application (classe .ms1 ... .ms7 posée par le shell).
+   Démo de tous les composants : page /kit-ui.
+   Documentation : DESIGN_SYSTEM.md
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. VARIABLES
+   --------------------------------------------------------------------- */
+:root {
+  /* Marque */
+  --encre: #13294B;          /* marine : marque, boutons principaux, textes forts */
+  --encre-2: #22385E;
+  --encre-3: #0C1C36;        /* survol des boutons principaux */
+  --signal: #FFC23C;         /* jaune signalétique : focus et points d'attention, avec parcimonie */
+  --signal-clair: #FFF4D6;
+
+  /* Neutres (gris froids) */
+  --fond: #F5F7FA;
+  --surface: #FFFFFF;
+  --surface-2: #EEF1F6;
+  --bord: #DFE4EC;
+  --bord-fort: #C5CDDA;
+  --texte: #172033;
+  --texte-2: #3E4A5F;
+  --muet: #5E6A80;
+
+  /* États */
+  --succes: #138A5E;   --succes-clair: #DDF5EA;
+  --info: #2F6FEB;     --info-clair: #E3EDFF;
+  --alerte: #A35F00;   --alerte-clair: #FFF0D1;
+  --danger: #C93A1E;   --danger-clair: #FDE4DD;
+
+  /* Couleur de chaque microservice (« lignes » du campus) */
+  --ms1: #52607A;  /* Utilisateurs                */
+  --ms2: #2F6FEB;  /* Réservation d'espaces       */
+  --ms3: #E08A00;  /* Objets perdus et trouvés    */
+  --ms4: #D63384;  /* Expression étudiante        */
+  --ms5: #0E9F6E;  /* Study Community             */
+  --ms6: #E0542E;  /* Signalements campus         */
+  --ms7: #7B4BD8;  /* Notifications               */
+  --service: var(--encre);
+
+  /* Typographie */
+  --police: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --police-titre: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --police-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  /* Formes : le rayon suit la hiérarchie (contrôle < carte < panneau) */
+  --rayon-s: 6px;
+  --rayon: 10px;
+  --rayon-l: 16px;
+  --ombre: 0 1px 2px rgba(19, 41, 75, .06);
+  --ombre-m: 0 6px 20px rgba(19, 41, 75, .08);
+  --ombre-l: 0 24px 60px rgba(12, 28, 54, .22);
+
+  /* Dimensions */
+  --largeur-sidebar: 264px;
+  --largeur-contenu: 1180px;
+}
+
+/* Couleur du service : <div class="ms5"> -> var(--service) = vert */
+.ms1, .ms2, .ms3, .ms4, .ms5, .ms6, .ms7 { --service-clair: color-mix(in srgb, var(--service) 12%, white); }
+.ms1 { --service: var(--ms1); }
+.ms2 { --service: var(--ms2); }
+.ms3 { --service: var(--ms3); }
+.ms4 { --service: var(--ms4); }
+.ms5 { --service: var(--ms5); }
+.ms6 { --service: var(--ms6); }
+.ms7 { --service: var(--ms7); }
+:root { --service-clair: var(--surface-2); }
+
+/* ---------------------------------------------------------------------
+   2. BASE
+   --------------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font: 15px/1.55 var(--police);
+  color: var(--texte);
+  background: var(--fond);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4 { font-family: var(--police-titre); color: var(--encre); letter-spacing: -0.01em; line-height: 1.2; }
+h1 { font-size: 28px; font-weight: 700; margin: 0 0 6px; }
+h2 { font-size: 19px; font-weight: 700; margin: 0 0 14px; }
+h3 { font-size: 16px; font-weight: 600; margin: 18px 0 8px; }
+h4 { font-size: 15px; font-weight: 600; margin: 0; }
+p { margin: 0 0 10px; }
+small { font-size: 13px; }
+a { color: var(--info); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code, pre { font-family: var(--police-mono); font-size: 13px; }
+code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+pre { white-space: pre-wrap; background: var(--surface-2); padding: 12px; border-radius: var(--rayon-s); overflow: auto; }
+img { max-width: 100%; }
+::selection { background: var(--signal); color: var(--encre); }
+:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; border-radius: 4px; }
+
+.muet { color: var(--muet); }
+.attenue { opacity: .6; }
+.visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------------------------------------------------------------------
+   3. SHELL DE L'APPLICATION (barre latérale + barre du haut)
+   --------------------------------------------------------------------- */
+.app { display: grid; grid-template-columns: var(--largeur-sidebar) 1fr; min-height: 100vh; }
+
+.sidebar {
+  background: var(--surface); border-right: 1px solid var(--bord);
+  display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+}
+.sidebar .logo { padding: 22px 22px 18px; }
+.sidebar nav { display: flex; flex-direction: column; gap: 2px; padding: 0 12px; flex: 1; }
+.nav-titre { margin: 20px 10px 6px; font-size: 13px; font-weight: 700; color: var(--muet); }
+.nav-lien {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--rayon-s);
+  color: var(--texte-2); font-weight: 400;
+}
+.nav-lien:hover { background: var(--fond); text-decoration: none; color: var(--texte); }
+.nav-lien.on { background: var(--service-clair); color: var(--encre); font-weight: 700; }
+.nav-lien .trait { width: 4px; height: 18px; border-radius: 2px; background: var(--service); flex-shrink: 0; }
+.nav-lien .tag { margin-left: auto; font-size: 12px; color: var(--muet); font-weight: 400; }
+.nav-sous { display: flex; flex-direction: column; margin: 2px 0 6px 24px; border-left: 2px solid var(--bord); }
+.nav-sous a { padding: 6px 12px; color: var(--texte-2); font-size: 14px; margin-left: -2px; border-left: 2px solid transparent; }
+.nav-sous a:hover { color: var(--texte); text-decoration: none; }
+.nav-sous a.on { color: var(--encre); font-weight: 700; border-left-color: var(--service); }
+
+.sidebar-pied { border-top: 1px solid var(--bord); padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
+.sidebar-pied .qui { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sidebar-pied .qui b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--encre); }
+
+.zone { display: flex; flex-direction: column; min-width: 0; }
+.topbar {
+  height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 32px;
+  background: rgba(245, 247, 250, .85); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--bord); position: sticky; top: 0; z-index: 20;
+}
+.topbar-titre { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--encre); }
+.topbar .espace { flex: 1; }
+.burger { display: none; }
+
+.contenu { padding: 32px; max-width: var(--largeur-contenu); width: 100%; }
+
+/* Logo : un carrefour signalétique */
+.logo { display: inline-flex; align-items: center; gap: 10px; font: 700 19px/1 var(--police-titre); color: var(--encre); letter-spacing: -0.02em; }
+.logo:hover { text-decoration: none; }
+.logo-icone {
+  width: 32px; height: 32px; border-radius: 8px; background: var(--encre); position: relative; flex-shrink: 0;
+}
+.logo-icone::before, .logo-icone::after { content: ""; position: absolute; background: var(--signal); border-radius: 2px; }
+.logo-icone::before { left: 8px; right: 8px; top: 14px; height: 4px; }
+.logo-icone::after { top: 8px; bottom: 8px; left: 14px; width: 4px; }
+
+/* ---------------------------------------------------------------------
+   4. EN-TÊTES DE PAGE ET MISE EN PAGE
+   --------------------------------------------------------------------- */
+.entete { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 24px; }
+.entete p { margin: 0; color: var(--muet); max-width: 640px; }
+.entete-section { display: flex; justify-content: space-between; align-items: center; margin: 6px 0 14px; }
+.entete-section h2 { margin: 0; }
+.retour { display: inline-block; margin-bottom: 14px; color: var(--muet); font-size: 14px; }
+
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+.colonnes { display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px; align-items: start; }
+.deux { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.stat b { display: block; font: 700 30px/1.1 var(--police-titre); color: var(--encre); }
+.stat span { color: var(--muet); font-size: 14px; }
+
+/* ---------------------------------------------------------------------
+   5. CARTES ET BLOCS
+   --------------------------------------------------------------------- */
+.carte {
+  background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon);
+  padding: 20px; margin-bottom: 16px; box-shadow: var(--ombre);
+}
+.carte.sans-marge { padding: 0; overflow: hidden; }
+.carte.service { border-top: 3px solid var(--service); }   /* carte aux couleurs du service */
+.vide { text-align: center; color: var(--muet); padding: 36px 16px; }
+.alerte { background: var(--alerte-clair); color: var(--alerte); border: 1px solid #F5D9A0; padding: 12px 14px; border-radius: var(--rayon-s); }
+.aide { color: var(--muet); font-size: 14px; margin-top: 10px; }
+.meta { color: var(--muet); font-size: 14px; }
+
+/* Liste de lignes (membres, participants, éléments simples) */
+.membre, .ligne-liste { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--bord); }
+.membre:last-child, .ligne-liste:last-child { border-bottom: 0; }
+.membre-info { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+/* Jauge de remplissage (couleur du service) */
+.jauge-ligne { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.jauge { flex: 1; max-width: 220px; height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.jauge span { display: block; height: 100%; background: var(--service); max-width: 100%; border-radius: 3px; }
+
+/* ---------------------------------------------------------------------
+   6. BADGES, ÉTIQUETTES, AVATARS
+   --------------------------------------------------------------------- */
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.badge.vert   { background: var(--succes-clair); color: var(--succes); }
+.badge.bleu   { background: var(--info-clair); color: #2357C4; }
+.badge.orange { background: var(--alerte-clair); color: var(--alerte); }
+.badge.rouge  { background: var(--danger-clair); color: var(--danger); }
+.badge.violet { background: #EEE7FC; color: #5E33B8; }
+.badge.gris   { background: var(--surface-2); color: var(--texte-2); }
+.badge.service { background: var(--service-clair); color: var(--encre); }
+.badge.service::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--service); }
+
+.etiquette { background: var(--surface-2); color: var(--texte-2); padding: 2px 8px; border-radius: var(--rayon-s); font-size: 13px; font-weight: 700; }
+.point-service { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--service); }
+.avatar { display: inline-grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 700; flex-shrink: 0; font-family: var(--police-titre); }
+
+/* ---------------------------------------------------------------------
+   7. BOUTONS
+   <button> = bouton principal ; .sec = secondaire ; .danger ; .petit ; .lien
+   --------------------------------------------------------------------- */
+button, .bouton {
+  font: 700 15px/1.2 var(--police); padding: 10px 16px; border-radius: var(--rayon-s);
+  border: 1px solid var(--encre); background: var(--encre); color: #fff; cursor: pointer;
+  white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+button:hover, .bouton:hover { background: var(--encre-3); border-color: var(--encre-3); text-decoration: none; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.sec, .bouton.sec { background: var(--surface); color: var(--encre); border-color: var(--bord-fort); }
+button.sec:hover, .bouton.sec:hover { background: var(--surface-2); border-color: var(--bord-fort); }
+button.sec.actif { background: var(--service-clair); border-color: var(--service); }
+button.danger { background: var(--surface); color: var(--danger); border-color: #EFB8AA; }
+button.danger:hover { background: var(--danger-clair); }
+button.danger.plein { background: var(--danger); color: #fff; border-color: var(--danger); }
+button.petit, .bouton.petit { padding: 6px 11px; font-size: 14px; }
+button.lien { background: none; border: 0; color: var(--info); padding: 0; font-weight: 400; }
+button.lien:hover { text-decoration: underline; background: none; }
+button.lien.rouge { color: var(--danger); }
+button.icone { background: none; border: 0; color: var(--muet); padding: 6px; }
+button.icone:hover { background: var(--surface-2); color: var(--texte); }
+.boutons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+.boutons-ligne { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+
+/* ---------------------------------------------------------------------
+   8. FORMULAIRES
+   --------------------------------------------------------------------- */
+input, select, textarea {
+  font: 15px/1.4 var(--police); padding: 9px 12px; border: 1px solid var(--bord-fort); border-radius: var(--rayon-s);
+  background: var(--surface); color: var(--texte); width: 100%;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--encre); box-shadow: 0 0 0 3px var(--signal-clair); }
+input::placeholder, textarea::placeholder { color: #8994A8; }
+input[type=checkbox], input[type=radio] { width: auto; accent-color: var(--encre); }
+.champ { display: block; margin-bottom: 14px; font-weight: 700; font-size: 14px; color: var(--texte-2); }
+.champ input, .champ select, .champ textarea { margin-top: 6px; font-weight: 400; }
+.champ .aide { font-weight: 400; margin-top: 4px; }
+.case { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+
+.barre-filtres { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 20px; }
+.barre-filtres select { width: auto; }
+.large { flex: 1; min-width: 220px; }
+.segments { display: inline-flex; background: var(--surface-2); border-radius: var(--rayon-s); padding: 3px; }
+.segments button { background: none; border: 0; color: var(--muet); padding: 7px 14px; font-weight: 700; }
+.segments button:hover { background: none; color: var(--texte); }
+.segments button.on { background: var(--surface); color: var(--encre); box-shadow: var(--ombre); }
+
+/* ---------------------------------------------------------------------
+   9. ONGLETS ET TABLEAUX
+   --------------------------------------------------------------------- */
+.onglets { display: flex; gap: 4px; border-bottom: 1px solid var(--bord); margin: 8px 0 20px; overflow-x: auto; }
+.onglets button { background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; color: var(--muet); padding: 11px 14px; }
+.onglets button:hover { background: none; color: var(--texte); }
+.onglets button.on { color: var(--encre); border-bottom-color: var(--service); }
+.compteur { background: var(--surface-2); color: var(--muet); border-radius: 999px; padding: 0 8px; font-size: 12px; font-weight: 700; }
+.pastille { background: var(--danger); color: #fff; border-radius: 999px; padding: 0 7px; font-size: 12px; font-weight: 700; }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--bord); vertical-align: middle; }
+th { font-size: 13px; font-weight: 700; color: var(--muet); background: #F9FAFC; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: #FAFBFD; }
+.actions-droite { display: flex; gap: 6px; justify-content: flex-end; }
+
+/* ---------------------------------------------------------------------
+   10. MODALES, CONFIRMATION, NOTIFICATIONS
+   --------------------------------------------------------------------- */
+.overlay { position: fixed; inset: 0; background: rgba(12, 28, 54, .5); display: grid; place-items: center; z-index: 50; padding: 20px; }
+.modal { background: var(--surface); border-radius: var(--rayon-l); width: 100%; max-width: 540px; max-height: 90vh; overflow: auto; box-shadow: var(--ombre-l); animation: apparition .18s ease-out; }
+.modal.large { max-width: 740px; }
+.modal.petit { max-width: 420px; }
+.modal header { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px; border-bottom: 1px solid var(--bord); }
+.modal header h3 { margin: 0; font-size: 18px; }
+.modal-corps { padding: 20px 22px; }
+@keyframes apparition { from { opacity: 0; transform: translateY(6px) scale(.99); } to { opacity: 1; transform: none; } }
+
+.toasts { position: fixed; bottom: 22px; right: 22px; display: flex; flex-direction: column; gap: 10px; z-index: 60; }
+.toast {
+  display: flex; gap: 10px; align-items: flex-start; background: var(--encre); color: #fff;
+  padding: 12px 16px; border-radius: var(--rayon); box-shadow: var(--ombre-l); max-width: 400px; animation: apparition .18s ease-out;
+}
+.toast::before { content: ""; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: #4ADE9B; flex-shrink: 0; }
+.toast.ko::before { background: #FF8B70; }
+
+/* ---------------------------------------------------------------------
+   11. RESPONSIVE ET ACCESSIBILITÉ
+   --------------------------------------------------------------------- */
+@media (max-width: 960px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { position: fixed; inset: 0 auto 0 0; width: var(--largeur-sidebar); z-index: 40; transform: translateX(-100%); transition: transform .2s; box-shadow: var(--ombre-l); }
+  .sidebar.ouverte { transform: none; }
+  .burger { display: inline-flex; }
+  .topbar, .contenu { padding-left: 18px; padding-right: 18px; }
+  .colonnes, .deux { grid-template-columns: 1fr; }
+  .entete { flex-direction: column; align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

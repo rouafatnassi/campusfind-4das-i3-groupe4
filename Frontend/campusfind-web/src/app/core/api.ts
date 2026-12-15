@@ -42,13 +42,22 @@ export class Api {
   private http = inject(HttpClient);
   private base = '/api/community';
 
-  /** Etudiant "connecte" (entete X-Student-Id, en attendant Keycloak). */
-  readonly etudiant = signal(localStorage.getItem('etudiant') || 'roua.fatnassi');
+  /** Etudiant connecte (envoye dans l'entete X-Student-Id, en attendant Keycloak). */
+  readonly etudiant = signal(lireSession());
 
-  changerEtudiant(id: string) {
-    localStorage.setItem('etudiant', id);
-    this.etudiant.set(id);
+  connecter(id: string) {
+    const propre = id.trim().toLowerCase();
+    try { localStorage.setItem('etudiant', propre); } catch { /* navigation privee */ }
+    this.etudiant.set(propre);
   }
+
+  deconnecter() {
+    try { localStorage.removeItem('etudiant'); } catch { /* navigation privee */ }
+    this.etudiant.set('');
+  }
+
+  /** Conserve pour compatibilite : changer d'etudiant = se reconnecter. */
+  changerEtudiant(id: string) { this.connecter(id); }
 
   private h() { return { headers: new HttpHeaders({ 'X-Student-Id': this.etudiant() }) }; }
 
@@ -113,6 +122,10 @@ export class Api {
   verifier(etudiantId: string, salleId: number, debut: string, fin: string) {
     return this.http.get<Verification>(`${this.base}/s6/verifier`, { params: { etudiantId, salleId, debut, fin } });
   }
+}
+
+function lireSession(): string {
+  try { return localStorage.getItem('etudiant') || ''; } catch { return ''; }
 }
 
 /** "2026-12-12T14:00" (input datetime-local) -> "2026-12-12T14:00:00" (LocalDateTime Java). */

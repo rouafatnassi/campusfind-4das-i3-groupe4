@@ -4,13 +4,5 @@
     "secure": false,
     "changeOrigin": true,
     "logLevel": "warn"
-  },
-  "/rabbitmq-api": {
-    "target": "http://localhost:15672",
-    "secure": false,
-    "changeOrigin": true,
-    "pathRewrite": { "^/rabbitmq-api": "" },
-    "auth": "guest:guest",
-    "logLevel": "warn"
   }
 }

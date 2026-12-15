@@ -19,7 +19,7 @@ type Onglet = 'discussion' | 'seances' | 'membres';
   selector: 'app-groupe',
   imports: [FormsModule, RouterLink, Modal, Badge, Avatar, SeanceCard],
   template: `
-    <a routerLink="/groupes" class="retour">← Groupes d'étude</a>
+    <a routerLink="/app/communaute/groupes" class="retour">← Groupes d'étude</a>
 
     @if (vue(); as v) {
       <!-- ===================== EN-TETE DU GROUPE ===================== -->
@@ -406,7 +406,7 @@ export class GroupePage {
   async supprimerGroupe() {
     if (!(await this.ui.confirmer('Supprimer définitivement ce groupe, ses messages, séances et adhésions ?', 'Supprimer'))) return;
     this.api.supprimerGroupe(this.gid()).subscribe({
-      next: () => { this.ui.toast('Groupe supprimé'); this.router.navigate(['/groupes']); }, error: () => {}
+      next: () => { this.ui.toast('Groupe supprimé'); this.router.navigate(['/app/communaute/groupes']); }, error: () => {}
     });
   }
 

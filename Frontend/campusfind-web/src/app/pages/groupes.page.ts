@@ -43,7 +43,7 @@ import { nomAffiche } from '../core/labels';
             @if (v.groupe.statut === 'ARCHIVE') { <app-badge valeur="ARCHIVE" /> }
             @if (v.membresActifs >= v.groupe.capaciteMax) { <span class="badge rouge">Complet</span> }
           </div>
-          <h3><a [routerLink]="['/groupes', v.groupe.id]">{{ v.groupe.nom }}</a></h3>
+          <h3><a [routerLink]="['/app/communaute/groupes', v.groupe.id]">{{ v.groupe.nom }}</a></h3>
           <p class="muet description">{{ v.groupe.description || 'Pas de description.' }}</p>
           <div class="jauge-ligne">
             <div class="jauge"><span [style.width.%]="100 * v.membresActifs / v.groupe.capaciteMax"></span></div>
@@ -58,7 +58,7 @@ import { nomAffiche } from '../core/labels';
             } @else if (v.groupe.statut === 'ACTIF' && v.monStatut !== 'EXCLUE' && v.membresActifs < v.groupe.capaciteMax) {
               <button class="petit" (click)="rejoindre(v)">{{ v.groupe.visibilite === 'PRIVE' ? 'Demander' : 'Rejoindre' }}</button>
             }
-            <a class="bouton sec petit" [routerLink]="['/groupes', v.groupe.id]">Ouvrir</a>
+            <a class="bouton sec petit" [routerLink]="['/app/communaute/groupes', v.groupe.id]">Ouvrir</a>
           </div>
         </article>
       } @empty {
@@ -138,7 +138,7 @@ export class GroupesPage {
       next: v => {
         this.ui.toast(`Groupe « ${v.groupe.nom} » créé, vous en êtes propriétaire`);
         this.creation.set(false);
-        this.router.navigate(['/groupes', v.groupe.id]);
+        this.router.navigate(['/app/communaute/groupes', v.groupe.id]);
       },
       error: () => {}
     });
