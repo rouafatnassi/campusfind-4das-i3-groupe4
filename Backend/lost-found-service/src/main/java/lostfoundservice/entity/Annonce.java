@@ -41,6 +41,13 @@ public class Annonce {
 
     private Long idPublieur;
     private String nomPublieur;
+    @ElementCollection
+    @CollectionTable(
+            name = "annonce_photos",
+            joinColumns = @JoinColumn(name = "annonce_id")
+    )
+    @Column(name = "photo_url")
+    private List<String> photos = new ArrayList<>();
     @OneToMany(mappedBy = "annonce", cascade = CascadeType.ALL,orphanRemoval = true)
     @JsonIgnore
     private List<Message> messages = new ArrayList<>();

@@ -6,24 +6,30 @@ import lostfoundservice.repository.AnnonceRepository;
 import lostfoundservice.client.UserClient;
 import lostfoundservice.dto.UserResponse;
 import org.springframework.stereotype.Service;
-
+import lostfoundservice.enumeration.StatutAnnonce;
 import java.util.List;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class AnnonceService {
 
     private final AnnonceRepository annonceRepository;
+    private final PhotoStorageService photoStorageService;
     private final UserClient userClient;
 
     public AnnonceService(
             AnnonceRepository annonceRepository,
-            UserClient userClient) {
+            UserClient userClient,
+            PhotoStorageService photoStorageService) {
+
         this.annonceRepository = annonceRepository;
         this.userClient = userClient;
+        this.photoStorageService = photoStorageService;
     }
 
     // Ajouter une annonce avec récupération des informations du publieur
-    public Annonce ajouterAnnonce(Annonce annonce) {
+    public Annonce ajouterAnnonce(Annonce annonce,
+                                  List<MultipartFile> photos) {
 
         if (annonce.getIdPublieur() == null) {
             throw new RuntimeException("L'identifiant du publieur est obligatoire.");
@@ -36,6 +42,15 @@ public class AnnonceService {
         annonce.setNomPublieur(
                 user.firstName() + " " + user.lastName()
         );
+        annonce.setStatut(StatutAnnonce.NON_RECUPERE);
+        Annonce annonceEnregistree = annonceRepository.save(annonce);
+
+        List<String> chemins = photoStorageService.enregistrerPhotos(
+                annonceEnregistree.getIdAnnonce(),
+                photos
+        );
+
+        annonceEnregistree.setPhotos(chemins);
 
         return annonceRepository.save(annonce);
     }
@@ -53,7 +68,10 @@ public class AnnonceService {
     }
 
     // Modifier une annonce
-    public Annonce modifierAnnonce(Integer id, Annonce nouvelleAnnonce) {
+    public Annonce modifierAnnonce(
+            Integer id,
+            Annonce nouvelleAnnonce,
+            List<MultipartFile> photos) {
 
         Annonce annonceExistante = chercherAnnonce(id);
 
@@ -64,6 +82,14 @@ public class AnnonceService {
         annonceExistante.setLieu(nouvelleAnnonce.getLieu());
         annonceExistante.setDatePublication(nouvelleAnnonce.getDatePublication());
         annonceExistante.setStatut(nouvelleAnnonce.getStatut());
+
+        if (photos != null && !photos.isEmpty()) {
+
+            List<String> nouveauxChemins =
+                    photoStorageService.enregistrerPhotos(id, photos);
+
+            annonceExistante.getPhotos().addAll(nouveauxChemins);
+        }
 
         return annonceRepository.save(annonceExistante);
     }

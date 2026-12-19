@@ -6,9 +6,11 @@ import lostfoundservice.service.AnnonceService;
 import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
-
+import com.fasterxml.jackson.databind.ObjectMapper;
 @RestController
 @Tag(
         name = "Annonces",
@@ -19,16 +21,25 @@ import java.util.List;
 public class AnnonceController {
 
     private final AnnonceService annonceService;
-
-    public AnnonceController(AnnonceService annonceService) {
+    private final ObjectMapper objectMapper;
+    public AnnonceController(
+            AnnonceService annonceService,
+            ObjectMapper objectMapper) {
         this.annonceService = annonceService;
+        this.objectMapper = objectMapper;
     }
-
     // ajouter une annonce
-    @Operation(summary = "Ajouter une nouvelle annonce")
-    @PostMapping
-    public Annonce ajouterAnnonce(@RequestBody Annonce annonce) {
-        return annonceService.ajouterAnnonce(annonce);
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Annonce ajouterAnnonce(
+            @RequestPart("annonce") String annonceJson,
+            @RequestPart(value = "photos", required = false)
+            List<MultipartFile> photos) throws Exception {
+
+        Annonce annonce = objectMapper.readValue(
+                annonceJson, Annonce.class
+        );
+
+        return annonceService.ajouterAnnonce(annonce, photos);
     }
 
     // afficher toutes les annonces
@@ -46,14 +57,22 @@ public class AnnonceController {
     }
 
     // modifier une annonce
-    @Operation(summary = "Modifier une annonce existante")
-    @PutMapping("/{id}")
+    @PutMapping(
+            value = "/{id}",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
     public Annonce modifierAnnonce(
             @PathVariable Integer id,
-            @RequestBody Annonce annonce) {
-        return annonceService.modifierAnnonce(id, annonce);
-    }
+            @RequestPart("annonce") String annonceJson,
+            @RequestPart(value = "photos", required = false)
+            List<MultipartFile> photos) throws Exception {
 
+        Annonce annonce = objectMapper.readValue(
+                annonceJson, Annonce.class
+        );
+
+        return annonceService.modifierAnnonce(id, annonce, photos);
+    }
     // supprimer une annonce
     @Operation(summary = "Supprimer une annonce")
     @DeleteMapping("/{id}")
