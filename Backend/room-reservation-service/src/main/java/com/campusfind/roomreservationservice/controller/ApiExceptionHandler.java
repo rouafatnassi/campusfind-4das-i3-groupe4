@@ -1,5 +1,6 @@
 package com.campusfind.roomreservationservice.controller;
 
+import com.campusfind.roomreservationservice.security.KeycloakUnavailableException;
 import feign.FeignException;
 import feign.RetryableException;
 import feign.codec.DecodeException;
@@ -38,6 +39,24 @@ public class ApiExceptionHandler {
                 "The requested student does not exist"
         );
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
+    }
+
+    @ExceptionHandler({FeignException.Unauthorized.class, FeignException.Forbidden.class})
+    public ResponseEntity<ProblemDetail> handleRemoteAuthorizationFailure(FeignException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_GATEWAY,
+                "Room reservation service is not authorized to query User Management (check Keycloak client/roles)"
+        );
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(problem);
+    }
+
+    @ExceptionHandler(KeycloakUnavailableException.class)
+    public ResponseEntity<ProblemDetail> handleKeycloakUnavailable(KeycloakUnavailableException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Authentication server unavailable"
+        );
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(problem);
     }
 
     @ExceptionHandler(DecodeException.class)

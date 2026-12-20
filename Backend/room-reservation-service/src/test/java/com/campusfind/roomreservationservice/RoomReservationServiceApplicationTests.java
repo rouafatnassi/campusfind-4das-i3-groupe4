@@ -8,6 +8,7 @@ import com.campusfind.roomreservationservice.enums.NoiseLevel;
 import com.campusfind.roomreservationservice.enums.SpaceStatus;
 import com.campusfind.roomreservationservice.enums.SpaceType;
 import com.campusfind.roomreservationservice.client.UserManagementClient;
+import com.campusfind.roomreservationservice.client.UserResponse;
 import com.campusfind.roomreservationservice.messaging.ReservationEventPublisher;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -23,7 +24,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.Map;
 import java.util.Set;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -61,7 +61,7 @@ class RoomReservationServiceApplicationTests {
 
     @BeforeEach
     void setUpRemoteUser() {
-        when(userManagementClient.findById("student-1")).thenReturn(Map.of("id", "student-1"));
+        when(userManagementClient.findById(1L)).thenReturn(new UserResponse(1L, "Jane", "Doe", "jane@campus.tn", "STUDENT", "ACTIVE"));
     }
 
     @Test
@@ -94,7 +94,7 @@ class RoomReservationServiceApplicationTests {
         long studySpaceId = readId(studySpaceResult);
 
         ReservationRequest reservationRequest = new ReservationRequest(
-                "student-1",
+                "1",
                 LocalDate.now().plusDays(2),
                 LocalTime.of(10, 0),
                 LocalTime.of(11, 0),
@@ -110,11 +110,11 @@ class RoomReservationServiceApplicationTests {
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
                 .andReturn();
         long reservationId = readId(reservationResult);
-        verify(userManagementClient).findById("student-1");
+        verify(userManagementClient).findById(1L);
         verify(eventPublisher).publishConfirmed(any());
 
         mockMvc.perform(post("/api/reservations/{id}/cancel", reservationId)
-                        .param("studentId", "student-1"))
+                        .param("studentId", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
         verify(eventPublisher).publishCancelled(any());

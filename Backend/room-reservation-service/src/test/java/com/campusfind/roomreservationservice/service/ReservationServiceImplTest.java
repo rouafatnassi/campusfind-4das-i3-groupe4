@@ -7,6 +7,7 @@ import com.campusfind.roomreservationservice.enums.ReservationStatus;
 import com.campusfind.roomreservationservice.enums.SpaceStatus;
 import com.campusfind.roomreservationservice.enums.SpaceType;
 import com.campusfind.roomreservationservice.client.UserManagementClient;
+import com.campusfind.roomreservationservice.client.UserResponse;
 import com.campusfind.roomreservationservice.messaging.ReservationEventPublisher;
 import com.campusfind.roomreservationservice.repository.ReservationRepository;
 import com.campusfind.roomreservationservice.repository.StudySpaceRepository;
@@ -21,12 +22,12 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -67,7 +68,7 @@ class ReservationServiceImplTest {
     void createsAReservationWhenSpaceIsAvailable() {
         ReservationRequest request = request(3);
         when(studySpaceRepository.findById(8L)).thenReturn(Optional.of(studySpace));
-        when(userManagementClient.findById("student-1")).thenReturn(Map.of("id", "student-1"));
+        when(userManagementClient.findById(1L)).thenReturn(new UserResponse(1L, "Jane", "Doe", "jane@campus.tn", "STUDENT", "ACTIVE"));
         when(reservationRepository
                 .existsByStudySpace_IdAndReservationDateAndStatusAndStartTimeLessThanAndEndTimeGreaterThan(
                         8L,
@@ -84,7 +85,7 @@ class ReservationServiceImplTest {
 
         assertEquals(12L, reservationService.create(request).id());
         verify(reservationRepository).save(any());
-        verify(userManagementClient).findById("student-1");
+        verify(userManagementClient).findById(1L);
         verify(eventPublisher).publishConfirmed(any());
     }
 
@@ -113,7 +114,7 @@ class ReservationServiceImplTest {
                         request.endTime(),
                         request.startTime()
                 )).thenReturn(false);
-        when(userManagementClient.findById("student-1")).thenReturn(null);
+        when(userManagementClient.findById(1L)).thenReturn(null);
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
@@ -125,9 +126,36 @@ class ReservationServiceImplTest {
         verify(eventPublisher, never()).publishConfirmed(any());
     }
 
+    @Test
+    void rejectsNonNumericStudentIdWithoutCallingUserManagement() {
+        ReservationRequest request = request("student-1", 3);
+        when(studySpaceRepository.findById(8L)).thenReturn(Optional.of(studySpace));
+        when(reservationRepository
+                .existsByStudySpace_IdAndReservationDateAndStatusAndStartTimeLessThanAndEndTimeGreaterThan(
+                        8L,
+                        request.reservationDate(),
+                        ReservationStatus.CONFIRMED,
+                        request.endTime(),
+                        request.startTime()
+                )).thenReturn(false);
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> reservationService.create(request)
+        );
+
+        assertEquals(400, exception.getStatusCode().value());
+        verify(userManagementClient, never()).findById(anyLong());
+        verify(reservationRepository, never()).save(any());
+    }
+
     private ReservationRequest request(int attendeeCount) {
+        return request("1", attendeeCount);
+    }
+
+    private ReservationRequest request(String studentId, int attendeeCount) {
         return new ReservationRequest(
-                "student-1",
+                studentId,
                 LocalDate.now().plusDays(2),
                 LocalTime.of(10, 0),
                 LocalTime.of(11, 0),
