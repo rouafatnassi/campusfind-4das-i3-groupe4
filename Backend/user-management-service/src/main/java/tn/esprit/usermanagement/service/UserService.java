@@ -47,12 +47,6 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public Long findExistingId(Long id) {
-        return userRepository.findUserId(id)
-                .orElseThrow(() -> new UserNotFoundException(id));
-    }
-
-    @Transactional(readOnly = true)
     public UserResponse findByEmail(String email) {
         User user = userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new UserNotFoundException(email));

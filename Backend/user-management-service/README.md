@@ -58,14 +58,6 @@ La Gateway écoute sur `http://localhost:8082` et route `/api/users/**` vers le 
 
 Configuration optionnelle par variables d'environnement : `SERVER_PORT`, `EUREKA_SERVER_URL` (par défaut `http://localhost:8761/eureka/`), `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `KEYCLOAK_ISSUER_URI`, `KEYCLOAK_JWK_SET_URI` et `KEYCLOAK_CLIENT_ID`.
 
-## Événements RabbitMQ
-
-Le service consomme les événements JSON `reservation.confirmed` et `reservation.cancelled` publiés par Room Reservation dans l'exchange topic durable `reservation.events`. Il possède sa propre queue durable `user-management.reservation-events.queue`, liée avec `reservation.*`, afin de recevoir une copie indépendante des événements. Le listener journalise le type d'événement et l'identifiant de réservation, sans écrire les données personnelles de l'étudiant dans les logs.
-
-RabbitMQ doit être accessible sur `localhost:5672` par défaut. Les paramètres peuvent être remplacés avec `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USERNAME` et `RABBITMQ_PASSWORD`.
-
-Room Reservation vérifie aussi l'existence de l'étudiant avec `GET /internal/users/{id}`. Cette route ne renvoie que l'identifiant, et l'ID fourni par Room doit être l'ID numérique du compte User Management. Elle est destinée au réseau privé des microservices et n'est pas routée par l'API Gateway ; n'expose pas directement le port `8081` à un réseau non fiable.
-
 ## Modèle utilisateur
 
 - `id` : identifiant numérique
