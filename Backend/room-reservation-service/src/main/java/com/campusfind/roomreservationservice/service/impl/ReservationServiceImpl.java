@@ -6,6 +6,7 @@ import com.campusfind.roomreservationservice.entity.Reservation;
 import com.campusfind.roomreservationservice.entity.StudySpace;
 import com.campusfind.roomreservationservice.enums.ReservationStatus;
 import com.campusfind.roomreservationservice.client.UserManagementClient;
+import com.campusfind.roomreservationservice.client.UserResponse;
 import com.campusfind.roomreservationservice.messaging.ReservationEventPublisher;
 import com.campusfind.roomreservationservice.repository.ReservationRepository;
 import com.campusfind.roomreservationservice.repository.StudySpaceRepository;
@@ -18,7 +19,6 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
-import java.util.Map;
 
 @Service
 @Transactional
@@ -166,8 +166,19 @@ public class ReservationServiceImpl implements ReservationService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Study space not found"));
     }
 
+    /**
+     * Communication synchrone MS2 -> MS1 : vérifie via Feign (GET /api/users/{id},
+     * sécurisé par un token Keycloak client_credentials) que l'étudiant existe.
+     * Un 404 renvoyé par user-management est traduit en 404 par ApiExceptionHandler.
+     */
     private void ensureStudentExists(String studentId) {
-        Map<String, Object> user = userManagementClient.findById(studentId);
+        Long userId;
+        try {
+            userId = Long.parseLong(studentId.trim());
+        } catch (NumberFormatException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "studentId must be the numeric user id");
+        }
+        UserResponse user = userManagementClient.findById(userId);
         if (user == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Student not found");
         }
