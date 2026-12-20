@@ -26,8 +26,13 @@ export const SERVICES: ServiceCampus[] = [
     ]
   },
   {
-    code: 'ms2', nom: "Réservation d'espaces", icone: 'porte', route: '/app/services/ms2', disponible: false,
-    description: 'Trouvez une salle libre et réservez-la pour travailler seul ou en groupe.'
+    code: 'ms2', nom: "Réservation d'espaces", icone: 'porte', route: '/app/reservations', disponible: true,
+    description: 'Trouvez une salle libre et réservez-la pour travailler seul ou en groupe.',
+    sousMenu: [
+      { libelle: "Salles d'étude", route: '/app/reservations/salles' },
+      { libelle: 'Réserver', route: '/app/reservations/reserver' },
+      { libelle: 'Mes réservations', route: '/app/reservations/miennes' }
+    ]
   },
   {
     code: 'ms3', nom: 'Objets perdus et trouvés', icone: 'loupe', route: '/app/objets-perdus', disponible: true,

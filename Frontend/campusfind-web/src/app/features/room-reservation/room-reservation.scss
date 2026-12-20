@@ -1,0 +1,116 @@
+/* Styles isoles du module MS2 · Réservation d'espaces (prefixe rr-) */
+.rr-module {
+  --rr-accent: var(--service);
+  --rr-accent-dark: color-mix(in srgb, var(--service) 75%, #13294B);
+  --rr-accent-soft: var(--service-clair);
+  --rr-border: color-mix(in srgb, var(--service) 25%, white);
+}
+.rr-module h1 { margin: 0; color: var(--encre); }
+.rr-module h2 { color: var(--encre); }
+
+/* En-tête */
+.rr-heading { display:flex; align-items:center; gap:16px; margin:4px 0 22px; }
+.rr-heading-icon { display:grid; place-items:center; width:54px; height:54px; border-radius:50%; background:var(--rr-accent); color:#fff; flex-shrink:0; }
+.rr-heading-text { flex:1; }
+.rr-heading p, .rr-heading.simple p { margin:4px 0 0; color:var(--muet); }
+.rr-heading.simple { justify-content:space-between; }
+
+/* Boutons */
+.rr-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:10px; padding:10px 15px; font:700 14px var(--police); text-decoration:none; cursor:pointer; border:1px solid transparent; white-space:nowrap; }
+.rr-btn:hover { text-decoration:none; filter:brightness(.97); }
+.rr-btn:disabled { opacity:.5; cursor:not-allowed; filter:none; }
+.rr-primary { color:#fff; background:var(--rr-accent); border-color:var(--rr-accent); }
+.rr-outline { color:var(--rr-accent-dark); background:#fff; border-color:var(--rr-border); }
+.rr-full { width:100%; margin-top:16px; }
+.rr-icon-btn { display:inline-grid; place-items:center; width:34px; height:34px; border:1px solid var(--rr-border); border-radius:50%; background:#fff; color:var(--rr-accent); text-decoration:none; cursor:pointer; font-size:16px; }
+.rr-icon-btn:hover { background:var(--rr-accent-soft); text-decoration:none; }
+.rr-icon-btn.rr-delete { color:#d62828; }
+
+/* Filtres */
+.rr-filters { display:grid; grid-template-columns:minmax(220px,1.8fr) repeat(3,minmax(120px,1fr)) auto; gap:12px; align-items:end; margin-bottom:22px; }
+.rr-filters label { display:grid; gap:5px; color:var(--encre); font-size:13px; font-weight:700; }
+.rr-filters input, .rr-filters select { min-width:0; width:100%; height:42px; border:1px solid var(--rr-border); border-radius:9px; background:#fff; }
+.rr-search { position:relative; display:flex!important; align-items:center; }
+.rr-search app-icone { position:absolute; left:12px; color:var(--rr-accent); }
+.rr-search input { padding-left:38px; }
+.rr-filters .rr-check { display:flex; align-items:center; gap:8px; height:42px; white-space:nowrap; }
+.rr-filters .rr-check input { width:auto; height:auto; }
+
+/* Grille de salles */
+.rr-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.rr-card { display:flex; flex-direction:column; overflow:hidden; border:1px solid var(--rr-border); border-radius:13px; background:#fff; }
+.rr-card-visual { position:relative; height:130px; display:grid; place-items:center; background:linear-gradient(135deg,#e6f4f1,#cfe9e3); color:var(--rr-accent); }
+.rr-card-visual.AMPHI, .rr-detail-placeholder.AMPHI { background:linear-gradient(135deg,#eee8fb,#dcd1f4); color:#6a4fc0; }
+.rr-card-visual.COMPUTER_LAB, .rr-detail-placeholder.COMPUTER_LAB { background:linear-gradient(135deg,#e8f1ff,#dce8ff); color:#2766d5; }
+.rr-card-visual .rr-status-badge { position:absolute; top:10px; left:10px; }
+.rr-visual-symbol { font-size:58px; opacity:.65; }
+.rr-card-body { display:flex; flex-direction:column; flex:1; padding:13px; }
+.rr-card-body h2 { font-size:17px; margin:0 0 7px; }
+.rr-meta { color:var(--muet); font-size:13px; margin:3px 0; }
+.rr-card-actions { display:flex; gap:8px; margin-top:auto; padding-top:12px; }
+.rr-card-actions .rr-btn { flex:1; padding:8px 9px; font-size:12px; }
+.rr-empty { grid-column:1/-1; }
+
+/* Badges de statut */
+.rr-status-badge { display:inline-flex; align-items:center; padding:4px 10px; border-radius:20px; font-size:11px; font-weight:800; background:#eceff3; color:#56606e; white-space:nowrap; }
+.rr-status-badge.ACTIVE, .rr-status-badge.CONFIRMED { background:#dff5e8; color:#16734b; }
+.rr-status-badge.MAINTENANCE { background:#fff0d1; color:#9a5700; }
+.rr-status-badge.INACTIVE, .rr-status-badge.CANCELLED { background:#fde3e3; color:#b42323; }
+
+/* Détail */
+.rr-detail-grid { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(260px,.8fr); gap:18px; align-items:start; margin-top:12px; }
+.rr-detail-card, .rr-info-card, .rr-form-card { background:#fff; border:1px solid var(--rr-border); border-radius:13px; padding:20px; }
+.rr-detail-card { display:grid; grid-template-columns:minmax(160px,.7fr) minmax(0,1.3fr); gap:18px; }
+.rr-detail-placeholder { min-height:220px; border-radius:10px; background:linear-gradient(135deg,#e6f4f1,#cfe9e3); color:var(--rr-accent); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; font-size:54px; }
+.rr-detail-placeholder small { font-size:12px; }
+.rr-detail-content h1 { font-size:26px; }
+.rr-detail-content h2 { font-size:16px; margin:14px 0 6px; }
+.rr-detail-content hr { border:0; border-top:1px solid var(--rr-border); margin:14px 0; }
+.rr-inline { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.rr-equipments { margin:0; padding-left:18px; display:grid; gap:4px; }
+.rr-equipments small { color:var(--muet); }
+.rr-info-card h2 { margin:0 0 14px; }
+.rr-info-grid { display:grid; grid-template-columns:repeat(3,1fr); text-align:center; }
+.rr-info-grid div { display:grid; gap:5px; border-right:1px solid var(--rr-border); padding:0 4px; }
+.rr-info-grid div:last-child { border:0; }
+.rr-info-grid small { color:var(--muet); }
+.rr-notice { margin-top:14px; padding:14px; border-radius:10px; background:#fff0d1; color:#9a5700; font-size:13px; text-align:center; }
+
+/* Formulaire */
+.rr-form-grid { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(220px,.7fr); gap:24px; }
+.rr-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.rr-module .champ { display:block; margin-bottom:14px; font-weight:700; font-size:14px; color:var(--texte-2); }
+.rr-module .champ input, .rr-module .champ select { display:block; width:100%; margin-top:6px; }
+.rr-module .champ .aide { display:block; margin-top:4px; font-weight:400; font-size:12px; color:var(--muet); }
+.rr-summary { padding:16px; border-radius:12px; background:var(--rr-accent-soft); align-self:start; }
+.rr-summary h2 { margin:0 0 8px; font-size:17px; }
+.rr-form-error { margin-top:8px; }
+.rr-form-actions { display:flex; justify-content:flex-end; gap:10px; border-top:1px solid var(--rr-border); padding-top:16px; margin-top:12px; }
+.rr-id-card { max-width:460px; }
+.rr-id-card p { margin-top:0; color:var(--muet); }
+
+/* Mes réservations */
+.rr-tabs { display:flex; border-bottom:1px solid var(--rr-border); margin-bottom:16px; }
+.rr-tabs button { background:transparent; border:none; border-bottom:3px solid transparent; border-radius:0; padding:12px 20px; color:var(--muet); font-weight:700; cursor:pointer; }
+.rr-tabs button.active { color:var(--rr-accent); border-bottom-color:var(--rr-accent); }
+.rr-own-list { display:grid; gap:12px; }
+.rr-own-card { display:flex; align-items:center; gap:12px; padding:12px; border:1px solid var(--rr-border); border-radius:12px; background:#fff; }
+.rr-own-symbol { width:64px; height:58px; display:grid; place-content:center; text-align:center; border-radius:9px; background:var(--rr-accent-soft); color:var(--rr-accent-dark); }
+.rr-own-symbol b { font-size:22px; line-height:1; }
+.rr-own-symbol small { font-size:12px; text-transform:uppercase; }
+.rr-own-info { flex:1; display:grid; gap:4px; min-width:0; }
+.rr-own-info small { color:var(--muet); }
+
+@media (max-width:900px) {
+  .rr-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .rr-filters { grid-template-columns:1fr 1fr; }
+  .rr-detail-grid { grid-template-columns:1fr; }
+}
+@media (max-width:600px) {
+  .rr-grid, .rr-form-grid, .rr-detail-card, .rr-row { grid-template-columns:1fr; }
+  .rr-filters { grid-template-columns:1fr; }
+  .rr-heading { flex-wrap:wrap; }
+  .rr-heading .rr-btn { width:100%; }
+  .rr-form-actions { flex-direction:column; }
+  .rr-own-card { flex-wrap:wrap; }
+}

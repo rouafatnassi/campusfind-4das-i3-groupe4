@@ -15,6 +15,10 @@ import { AnnonceFormPage } from './features/lost-found/annonce-form.page';
 import { AnnonceDetailPage } from './features/lost-found/annonce-detail.page';
 import { MessagesPage } from './features/lost-found/messages.page';
 import { MesDeclarationsPage } from './features/lost-found/mes-declarations.page';
+import { SallesPage } from './features/room-reservation/salles.page';
+import { SalleDetailPage } from './features/room-reservation/salle-detail.page';
+import { ReservationFormPage } from './features/room-reservation/reservation-form.page';
+import { MesReservationsPage } from './features/room-reservation/mes-reservations.page';
 
 export const routes: Routes = [
   // ---------- Pages publiques ----------
@@ -42,6 +46,13 @@ export const routes: Routes = [
       { path: 'objets-perdus/publier', component: AnnonceFormPage, title: 'Publier une annonce · CampusFind' },
       { path: 'objets-perdus/:id/messages', component: MessagesPage, title: 'Messages de l’annonce · CampusFind' },
       { path: 'objets-perdus/:id', component: AnnonceDetailPage, title: 'Détail de l’annonce · CampusFind' },
+
+      // MS2 · Réservation d'espaces (module isolé)
+      { path: 'reservations', pathMatch: 'full', redirectTo: 'reservations/salles' },
+      { path: 'reservations/salles', component: SallesPage, title: "Salles d'étude · CampusFind" },
+      { path: 'reservations/salles/:id', component: SalleDetailPage, title: 'Détail de la salle · CampusFind' },
+      { path: 'reservations/reserver', component: ReservationFormPage, title: 'Réserver une salle · CampusFind' },
+      { path: 'reservations/miennes', component: MesReservationsPage, title: 'Mes réservations · CampusFind' },
 
       // Autres microservices : chaque équipe garde sa route provisoire
       { path: 'services/:code', component: ServiceAVenirPage, title: 'Service · CampusFind' }
