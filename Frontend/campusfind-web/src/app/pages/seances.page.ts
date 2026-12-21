@@ -33,9 +33,9 @@ type Filtre = 'avenir' | 'inscrit' | 'passees' | 'toutes';
       <app-seance-card [sv]="sv" [nomGroupe]="nomGroupe(sv.seance.groupeId)"
         (inscrire)="action(api.inscrire(sv.seance.id), 'Inscription enregistrée')"
         (desinscrire)="action(api.desinscrire(sv.seance.id), 'Désinscription enregistrée')"
-        (details)="router.navigate(['/groupes', sv.seance.groupeId])" />
+        (details)="router.navigate(['/app/communaute/groupes', sv.seance.groupeId])" />
     } @empty {
-      <div class="carte vide">Aucune séance ici. Planifiez-en une depuis la page d'un <a routerLink="/groupes">groupe</a>.</div>
+      <div class="carte vide">Aucune séance ici. Planifiez-en une depuis la page d'un <a routerLink="/app/communaute/groupes">groupe</a>.</div>
     }
   `
 })

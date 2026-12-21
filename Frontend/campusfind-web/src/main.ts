@@ -1,13 +1,14 @@
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 import { AppComponent } from './app/app.component';
 import { routes } from './app/app.routes';
-import { journalInterceptor } from './app/core/journal';
+import { erreursInterceptor } from './app/core/erreurs';
 
 bootstrapApplication(AppComponent, {
   providers: [
-    provideHttpClient(withInterceptors([journalInterceptor])),
-    provideRouter(routes, withComponentInputBinding())
+    provideHttpClient(withInterceptors([erreursInterceptor])),
+    provideRouter(routes, withComponentInputBinding(),
+      withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }))
   ]
 }).catch(err => console.error(err));

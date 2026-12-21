@@ -20,7 +20,7 @@ import { heure, jour, mois, estPasse } from '../core/labels';
         </div>
         <p class="muet">
           {{ heure(s.debut) }} – {{ heure(s.fin) }}
-          @if (nomGroupe()) { · <a [routerLink]="['/groupes', s.groupeId]">{{ nomGroupe() }}</a> }
+          @if (nomGroupe()) { · <a [routerLink]="['/app/communaute/groupes', s.groupeId]">{{ nomGroupe() }}</a> }
           @if (s.espaceId) { · Salle {{ s.espaceId }} @if (s.reservationId) { (réservation n°{{ s.reservationId }}) } }
           @if (s.lienVisio) { · <a [href]="s.lienVisio" target="_blank" rel="noopener">Lien visio</a> }
         </p>
