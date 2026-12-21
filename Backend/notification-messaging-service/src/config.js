@@ -19,7 +19,8 @@ module.exports = {
   // Exchanges topic des producteurs (memes noms que cote Java) et leurs cles
   BINDINGS: [
     { exchange: 'community.events', cle: 'community.#' },     // MS5 Study Community
-    { exchange: 'reservation.events', cle: 'reservation.#' }  // MS2 Room Reservation
+    { exchange: 'reservation.events', cle: 'reservation.#' } , // MS2 Room Reservation
+    { exchange: 'lostfound.events', cle: 'lostfound.#' }  //MS3 LOST & FOUND
   ],
 
   // Eureka : la Gateway route /api/notifications/** vers lb://notification-service
