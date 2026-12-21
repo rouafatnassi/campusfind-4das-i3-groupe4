@@ -1,0 +1,37 @@
+import { Routes } from '@angular/router';
+import { AccueilPage } from './pages/accueil.page';
+import { ConnexionPage } from './pages/connexion.page';
+import { AppShell } from './layout/app-shell';
+import { connecteGuard } from './core/session';
+import { TableauDeBordPage } from './pages/tableau-de-bord.page';
+
+/**
+ * Routes de l'application.
+ *
+ * Chaque microservice possede SON fichier de routes dans features/<service>/<service>.routes.ts
+ * et n'est branche ici que par UNE ligne "loadChildren" (chargement a la demande).
+ * Une equipe qui ajoute une page modifie son propre fichier : pas de conflit Git sur celui-ci.
+ */
+export const routes: Routes = [
+  // ---------- Pages publiques ----------
+  { path: '', component: AccueilPage, title: 'CampusFind · Tout le campus au même endroit' },
+  { path: 'connexion', component: ConnexionPage, title: 'Connexion · CampusFind' },
+  { path: 'kit-ui', loadComponent: () => import('./pages/kit-ui.page').then(m => m.KitUiPage), title: 'Kit UI · CampusFind' },
+
+  // ---------- Application (etudiant connecte) ----------
+  {
+    path: 'app', component: AppShell, canActivate: [connecteGuard],
+    children: [
+      { path: '', component: TableauDeBordPage, title: 'Accueil · CampusFind' },
+
+      { path: 'communaute', loadChildren: () => import('./features/study-community/study-community.routes') },   // MS5
+      { path: 'reservations', loadChildren: () => import('./features/room-reservation/room-reservation.routes') }, // MS2
+      { path: 'objets-perdus', loadChildren: () => import('./features/lost-found/lost-found.routes') },            // MS3
+      { path: 'notifications', loadChildren: () => import('./features/notifications/notifications.routes') },     // MS7
+
+      // Services pas encore integres (MS1, MS4, MS6) : page "bientot disponible"
+      { path: 'services/:code', loadComponent: () => import('./pages/service-a-venir.page').then(m => m.ServiceAVenirPage), title: 'Service · CampusFind' }
+    ]
+  },
+  { path: '**', redirectTo: '' }
+];
