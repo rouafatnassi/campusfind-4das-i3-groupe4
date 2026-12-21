@@ -33,15 +33,21 @@ class ApiGatewayApplicationTests {
 
 		assertThat(routes).isNotNull();
 		assertThat(routes).extracting(Route::getId)
-				.contains("study-community-route", "room-reservation-route", "room-reservation-openapi-route");
-		assertThat(routes.stream()
-				.filter(route -> route.getId().equals("room-reservation-route"))
-				.findFirst()
-				.orElseThrow()
-				.getUri().toString()).isEqualTo("lb://room-reservation-service");
+				.contains("study-community-route", "room-reservation-route", "room-reservation-openapi-route",
+						"lost-found-route", "user-management-route", "notification-route");
+		// Chaque route n'est declaree qu'une seule fois (plus de doublon Java / properties)
+		assertThat(routes).extracting(Route::getId).doesNotHaveDuplicates();
+		assertThat(uriDe(routes, "notification-route")).isEqualTo("lb://notification-service");
+		assertThat(uriDe(routes, "lost-found-route")).isEqualTo("lb://lost-found-service");
+		assertThat(uriDe(routes, "room-reservation-route")).isEqualTo("lb://room-reservation-service");
 		assertThat(loadBalancerClientFactory.getInstance("room-reservation-service"))
 				.isInstanceOf(RandomLoadBalancer.class);
 		assertThat(loadBalancerClientFactory.getInstance("study-community-service"))
 				.isInstanceOf(RoundRobinLoadBalancer.class);
+	}
+
+	private static String uriDe(List<Route> routes, String id) {
+		return routes.stream().filter(route -> route.getId().equals(id))
+				.findFirst().orElseThrow().getUri().toString();
 	}
 }

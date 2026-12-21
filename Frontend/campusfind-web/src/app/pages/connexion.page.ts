@@ -1,16 +1,20 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Api } from '../core/api';
+import { Session, Utilisateur } from '../core/session';
+import { Annuaire } from '../core/annuaire';
 import { SERVICES } from '../core/services';
+import { Avatar } from '../components/avatar';
 
 /**
- * Connexion. En attendant Keycloak (S8), l'etudiant s'identifie avec son identifiant
- * universitaire (prenom.nom), envoye ensuite dans l'entete X-Student-Id.
+ * Connexion. En attendant Keycloak (S8), l'etudiant saisit son identifiant numerique User Management (MS1).
+ * L'identifiant est VERIFIE chez MS1 (via Study Community et OpenFeign) : un id inconnu est refuse,
+ * et le nom affiche est celui enregistre dans User Management.
  */
 @Component({
   selector: 'app-connexion',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, Avatar],
   template: `
     <div class="page">
       <aside class="cote">
@@ -31,13 +35,29 @@ import { SERVICES } from '../core/services';
           <h1>Connexion</h1>
           <p class="muet">Accédez à votre espace étudiant.</p>
 
-          <label class="champ">Identifiant universitaire
-            <input name="identifiant" [(ngModel)]="identifiant" required pattern="[A-Za-z0-9._-]{3,60}"
-                   placeholder="prenom.nom" autocomplete="username" autofocus>
-            <span class="aide">Le même identifiant que pour les autres services de l'université.</span>
+          @if (session.recents().length) {
+            <span class="etiquette-champ">Comptes récents</span>
+            <div class="comptes">
+              @for (c of session.recents(); track c.id) {
+                <button type="button" class="compte" [class.choisi]="identifiant === c.id" (click)="choisir(c)">
+                  <app-avatar [id]="c.id" [nomComplet]="c.nom" [taille]="34" />
+                  <span><b>{{ c.nom }}</b><small class="muet">n°{{ c.id }}</small></span>
+                </button>
+              }
+            </div>
+          }
+
+          <label class="champ">Identifiant étudiant (User Management)
+            <input name="identifiant" [(ngModel)]="identifiant" required pattern="[0-9]{1,18}" inputmode="numeric"
+                   placeholder="ex. 1" autocomplete="username" (ngModelChange)="erreur.set('')">
+            <span class="aide">L'identifiant de votre compte dans User Management. Le même pour tous les services.</span>
           </label>
 
-          <button type="submit" class="plein" [disabled]="f.invalid">Se connecter</button>
+          @if (erreur()) { <p class="alerte" role="alert">{{ erreur() }}</p> }
+
+          <button type="submit" class="plein" [disabled]="f.invalid || verification()">
+            {{ verification() ? 'Vérification auprès de User Management…' : 'Se connecter' }}
+          </button>
           <a routerLink="/" class="retour-accueil">Retour à l'accueil</a>
         </form>
       </main>
@@ -58,6 +78,15 @@ import { SERVICES } from '../core/services';
     form h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.03em; }
     form > p { margin-bottom: 28px; }
     button.plein { width: 100%; padding: 13px; font-size: 16px; margin-top: 6px; }
+    .etiquette-champ { display: block; font-weight: 700; font-size: 14px; margin-bottom: 8px; color: var(--encre); }
+    .comptes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+    .compte { display: flex; align-items: center; gap: 10px; text-align: left; background: var(--surface); color: var(--texte);
+              border: 1px solid var(--bord); padding: 8px 10px; font-weight: 400; }
+    .compte:hover { border-color: var(--bord-fort); filter: none; }
+    .compte.choisi { border-color: var(--encre); box-shadow: inset 0 0 0 1px var(--encre); }
+    .compte span { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+    .compte b { color: var(--encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .alerte { margin: 0 0 14px; }
     .retour-accueil { display: block; text-align: center; margin-top: 18px; color: var(--muet); font-size: 14px; }
     @media (max-width: 860px) {
       .page { grid-template-columns: 1fr; }
@@ -67,13 +96,43 @@ import { SERVICES } from '../core/services';
   `]
 })
 export class ConnexionPage {
-  private api = inject(Api);
+  session = inject(Session);
+  private annuaire = inject(Annuaire);
   private router = inject(Router);
   services = SERVICES;
   identifiant = '';
+  verification = signal(false);
+  erreur = signal('');
+
+  choisir(c: Utilisateur) { this.identifiant = c.id; this.erreur.set(''); }
 
   connecter() {
-    this.api.connecter(this.identifiant);
-    this.router.navigate(['/app']);
+    const id = this.identifiant.trim();
+    if (!/^\d{1,18}$/.test(id)) { this.erreur.set('Identifiant invalide : saisissez un nombre (ex. 1).'); return; }
+    this.verification.set(true);
+    this.erreur.set('');
+    this.annuaire.verifier(id).subscribe({
+      next: etudiant => {
+        this.verification.set(false);
+        this.session.connecter({ id: etudiant.id, nom: etudiant.nom });
+        this.router.navigate(['/app']);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.verification.set(false);
+        this.erreur.set(messageConnexion(e, id));
+      }
+    });
+  }
+}
+
+function messageConnexion(e: HttpErrorResponse, id: string): string {
+  switch (e.status) {
+    case 0: return 'Le serveur ne répond pas. Vérifiez que la Gateway (port 8090) est démarrée.';
+    case 404: return `Aucun étudiant n°${id} dans User Management. Vérifiez l'identifiant.`;
+    case 400: return 'Identifiant invalide : saisissez un nombre (ex. 1).';
+    case 502: return 'User Management refuse l\'accès à Study Community : vérifiez le client Keycloak study-community-client (rôle ADMIN).';
+    case 503: return 'User Management ou Keycloak est indisponible. Démarrez-les puis réessayez.';
+    default: return (typeof e.error === 'object' && (e.error?.message || e.error?.detail))
+      || 'Connexion impossible pour le moment. Réessayez dans quelques instants.';
   }
 }

@@ -375,7 +375,7 @@ export class AnnonceFormPage implements OnInit {
   }
 
   urlPhoto(photo: string): string {
-    return `http://localhost:8083${photo}`;
+    return this.api.urlPhoto(photo);
   }
 
   enregistrer(): void {

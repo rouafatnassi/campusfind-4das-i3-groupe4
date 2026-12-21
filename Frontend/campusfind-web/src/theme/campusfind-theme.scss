@@ -149,6 +149,7 @@ img { max-width: 100%; }
 }
 .topbar-titre { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--encre); }
 .topbar .espace { flex: 1; }
+@media (max-width: 640px) { .topbar .date-jour { display: none; } }
 .burger { display: none; }
 
 .contenu { padding: 32px; max-width: var(--largeur-contenu); width: 100%; }
@@ -218,6 +219,8 @@ img { max-width: 100%; }
 
 .etiquette { background: var(--surface-2); color: var(--texte-2); padding: 2px 8px; border-radius: var(--rayon-s); font-size: 13px; font-weight: 700; }
 .point-service { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--service); }
+/* Titre d'un widget de service sur le tableau de bord (<h2 class="titre-module"><span class="point-service"></span> Nom</h2>) */
+.titre-module { display: flex; align-items: center; gap: 10px; font-size: 21px; margin: 0 0 16px; }
 .avatar { display: inline-grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 700; flex-shrink: 0; font-family: var(--police-titre); }
 
 /* ---------------------------------------------------------------------

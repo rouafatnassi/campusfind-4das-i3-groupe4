@@ -12,8 +12,10 @@ public class ActorContext {
     public String fromHeader(String studentId) {
         if (!demoMode) throw new ApiException(HttpStatus.UNAUTHORIZED,
                 "Authentification Keycloak requise hors profil de démonstration.");
-        if (studentId == null || !studentId.matches("[a-zA-Z0-9_@.:-]{3,100}"))
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "Entête X-Student-Id requis (démo locale uniquement).");
+        // Identifiant User Management (MS1) : un nombre, comme l'attendent Room Reservation et Lost & Found
+        if (studentId == null || !studentId.matches("[0-9]{1,19}"))
+            throw new ApiException(HttpStatus.UNAUTHORIZED,
+                    "Entête X-Student-Id requis : identifiant numérique User Management (démo locale uniquement).");
         return studentId;
     }
 }

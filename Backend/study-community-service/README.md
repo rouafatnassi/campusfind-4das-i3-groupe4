@@ -46,7 +46,10 @@ salle) et s'y inscrire.
 | Eureka Server | 8761 | — |
 | API Gateway | 8090 | `api-gateway` |
 | **Study Community Service** | **8085** | **`study-community-service`** |
-| Mock User Management + Room Reservation | 8099 | `user-management-service`, `room-reservation-service` |
+| User Management (MS1) | 8081 | `user-management-service` |
+| Room Reservation (MS2) | 8082 | `room-reservation-service` |
+| Notification Service (MS7) | 8087 | `notification-service` |
+| Keycloak | 8180 | — |
 | RabbitMQ | 5672 / 15672 | — |
 | Frontend | 4200 | — |
 
@@ -84,11 +87,12 @@ src/main/java/study_community_service/
 ├── StudyCommunityServiceApplication.java   @EnableDiscoveryClient + @EnableFeignClients
 ├── api/          Contrôleurs REST, DTO de requête, gestion des erreurs (ApiErrors)
 ├── controller/   Endpoint de démonstration OpenFeign (S6)
-├── service/      Logique métier (CommunityService, SeanceService...)
+├── service/      Logique métier (CommunityService, SeanceService, Annuaire des noms MS1...)
 ├── domain/       Entités JPA et énumérations
 ├── repository/   Interfaces Spring Data JPA
 ├── client/       Clients OpenFeign (UserManagementClient, RoomReservationClient)
-├── config/       RabbitMQConfig (queue + convertisseur JSON)
+├── config/       RabbitMQConfig (exchange community.events + queue + convertisseur JSON)
+├── security/     Jeton Keycloak pour appeler User Management (KeycloakFeignConfig)
 ├── producer/     CommunityProducer (envoi des événements RabbitMQ)
 └── dto/          DTO échangés avec les autres microservices
 ```
@@ -97,8 +101,8 @@ src/main/java/study_community_service/
 
 ## 6. Endpoints REST principaux
 
-Tous les endpoints commencent par `/api/community`. L'étudiant est identifié par l'entête **`X-Student-Id`**, en
-attendant l'intégration de Keycloak. La documentation complète est disponible dans Swagger :
+Tous les endpoints commencent par `/api/community`. L'étudiant est identifié par l'entête **`X-Student-Id`** (son
+identifiant **numérique** User Management, par exemple `1`), en attendant l'intégration de Keycloak. La documentation complète est disponible dans Swagger :
 http://localhost:8085/swagger-ui.html
 
 | Ressource | Méthodes et URL |
@@ -109,59 +113,78 @@ http://localhost:8085/swagger-ui.html
 | Messages | `GET/POST /groups/{id}/messages` · `GET/PUT/DELETE /messages/{id}` |
 | Séances | `GET /sessions?groupId=` · `GET /sessions/mine` · `POST /sessions` · `GET/PUT/DELETE /sessions/{id}` · `POST /sessions/{id}/cancel` · `POST /sessions/{id}/complete` |
 | Participations | `POST /sessions/{id}/join` · `POST /sessions/{id}/leave` · `GET /sessions/{id}/participants` · `PUT /sessions/{id}/participants/{p}/presence` |
+| Étudiants (lus chez MS1) | `GET /students/{id}` (connexion, 404 si inconnu) · `GET /students?ids=1,2,3` (noms affichés) |
 
 Codes HTTP utilisés : `200`, `201` (création), `204` (suppression), `400` (donnée invalide), `401` (entête manquant),
-`403` (droit insuffisant), `404` (introuvable), `409` (conflit métier), `502` / `503` (service distant en erreur ou
-indisponible).
+`403` (droit insuffisant), `404` (introuvable), `409` (conflit métier ou salle déjà prise), `422` (réservation refusée
+par Room Reservation : horaires, capacité), `502` / `503` (service distant en erreur ou indisponible).
 
 ---
 
 ## 7. Communication synchrone (OpenFeign)
 
+Les chemins et les champs JSON sont **ceux des vrais services** de mes camarades.
+
 | Appel | Service appelé (nom Eureka) | Endpoint | Utilisation |
 |---|---|---|---|
-| Profil d'un membre | `user-management-service` | `GET /internal/users/{id}` | Onglet Membres → « Profil » |
-| Réservation d'une salle | `room-reservation-service` | `POST /api/reservations` | Création d'une séance en présentiel |
-| Disponibilité d'une salle | `room-reservation-service` | `GET /api/reservations/availability` | Page de test OpenFeign |
+| Profil d'un membre | `user-management-service` (MS1) | `GET /api/users/{id}` | Onglet Membres → « Profil », noms dans les notifications |
+| Réservation d'une salle | `room-reservation-service` (MS2) | `POST /api/reservations` | Création d'une séance en présentiel ou hybride |
+| Libération de la salle | `room-reservation-service` (MS2) | `POST /api/reservations/{id}/cancel` | Annulation ou suppression de la séance |
+| Vérification d'une salle | `room-reservation-service` (MS2) | `GET /api/study-spaces/{id}` + `GET /api/reservations` | `GET /api/community/s6/verifier` (Swagger) |
 
 * Les clients sont déclarés avec `@FeignClient(name = "...")`, **sans URL** : Feign retrouve le service grâce à Eureka.
-* Gestion des erreurs, comme dans l'atelier : ressource introuvable → **404**, service arrêté → **503**,
-  réponse illisible → **502**.
-* Les services User Management et Room Reservation de mes camarades n'étant pas encore terminés, je les ai
-  simulés avec un **mock Node.js** (`Backend/mock-s6`) qui s'enregistre dans Eureka sous leurs noms. Quand les vrais
-  services seront prêts, il suffira d'arrêter le mock, sans modifier le code Java.
+* Corps envoyé à Room Reservation : `studentId`, `reservationDate`, `startTime`, `endTime`, `attendeeCount`,
+  `sessionId` (id de la séance), `groupId` (id du groupe), `studySpaceId` (la salle).
+* Gestion des erreurs, comme dans l'atelier : introuvable → **404**, salle déjà prise → **409**, demande refusée → **422**,
+  service arrêté → **503**, autre erreur → **502**. Le message renvoyé par l'autre service est affiché à l'étudiant.
+* User Management exige un jeton Keycloak avec le rôle `ADMIN` : `KeycloakFeignConfig` l'ajoute à chaque appel
+  (flux `client_credentials`, client `study-community-client`), comme Room Reservation et Lost & Found.
+* Le frontend ne peut pas appeler MS1 lui-même. Study Community lui fournit donc l'annuaire des étudiants :
+  `GET /api/community/students/{id}` (connexion : 404 si l'étudiant n'existe pas) et
+  `GET /api/community/students?ids=1,2` (noms affichés partout, avec un cache de 10 min).
+* Aucun mock : les appels vont aux **vrais** services User Management et Room Reservation, retrouvés par Eureka.
 
 ---
 
 ## 8. Communication asynchrone (RabbitMQ)
 
-Comme dans le TP RabbitMQ, Study Community joue le rôle de **producteur** :
+Comme dans le TP RabbitMQ, Study Community joue le rôle de **producteur**, et le Notification Service (MS7,
+`Backend/notification-messaging-service`) celui de **consommateur** :
 
-* `RabbitMQConfig` déclare la queue durable **`notifications.queue`** ;
-* `CommunityProducer` publie avec `rabbitTemplate.convertAndSend("notifications.queue", message)` (exchange par défaut) ;
-* les messages sont en **JSON**, pour que le Notification Service puisse les enregistrer.
+```
+Study Community --(community.activity.new)--> [community.events] --(community.#)--> notifications.queue --> Notification Service --> MongoDB
+```
+
+* `RabbitMQConfig` déclare l'exchange topic **`community.events`**, la queue durable **`notifications.queue`** et leur liaison ;
+* `CommunityProducer` publie **un seul événement par action**, avec la liste de ses destinataires ;
+* le format respecte le contrat du document de conception du Notification Service.
 
 Exemple de message :
 ```json
 {
   "eventId": "2b7c3c1e-...",
-  "eventType": "community.message.created",
-  "producer": "study-community-service",
-  "recipientId": "roua.fatnassi",
-  "title": "Nouveau message dans votre groupe",
-  "message": "amine.benali a ecrit dans \"Revision Microservices\".",
-  "resourceId": 7,
-  "occurredAt": "2026-12-10T20:15:00Z"
+  "sourceService": "study-community-service",
+  "eventType": "NewGroupActivity",
+  "occurredAt": "2026-12-21T14:15:00Z",
+  "recipientIds": ["2", "3"],
+  "payload": {
+    "action": "session.created",
+    "titre": "Nouvelle séance de révision",
+    "contenu": "Roua Fatnassi a planifie la seance \"Spring Data\" le 23/12 a 14:00.",
+    "priorite": "NORMALE",
+    "ressourceType": "GROUPE",
+    "ressourceId": "4"
+  }
 }
 ```
 
-Événements publiés : `group.member-joined`, `group.join-requested`, `group.join-approved`, `group.join-rejected`,
-`group.member-removed`, `group.archived`, `group.deleted`, `message.created`, `session.created`,
-`session.updated`, `session.joined`, `session.cancelled` (tous préfixés par `community.`).
+`eventType` vaut **`NewGroupActivity`** (clé `community.activity.new`) ou **`GroupSessionCancelled`** (clé
+`community.session.cancelled`). Le détail est dans `payload.action` : `group.member-joined`, `group.join-requested`,
+`group.join-approved`, `group.join-rejected`, `group.member-removed`, `group.archived`, `group.deleted`,
+`message.created`, `session.created`, `session.updated`, `session.joined`, `session.cancelled`.
 
-Le Notification Service n'étant pas encore développé, les messages restent en attente (**Ready**) dans la queue. On
-peut les consulter dans RabbitMQ Management (http://localhost:15672) ou dans la page « RabbitMQ (S7) » du
-frontend.
+Si le Notification Service est arrêté, les messages restent en attente (**Ready**) dans `notifications.queue`
+(visible dans RabbitMQ Management, http://localhost:15672) et sont traités dès son redémarrage.
 
 ---
 
@@ -179,7 +202,10 @@ $env:COMMUNITY_DB_PASSWORD = "mon_mot_de_passe"
 
 ## 10. Lancer le projet (Windows PowerShell)
 
-Prérequis : Java 21, Node.js 18+, PostgreSQL (port 5433), RabbitMQ avec le plugin de management.
+Prérequis : Java 21, Node.js 18+, PostgreSQL (port 5433), RabbitMQ avec le plugin de management, Keycloak (port 8180)
+avec le realm `user-management`. Le plus simple : `docker compose -f docker-compose.infra.yml up -d` à la racine
+(Keycloak, MySQL, PostgreSQL, RabbitMQ, MongoDB). La procédure complète, avec la création des étudiants et des salles,
+se trouve dans `Documentation/Technical/GUIDE_INTEGRATION_CAMPUSFIND.md`.
 
 Ouvrir une fenêtre PowerShell par service, **dans cet ordre** :
 
@@ -192,8 +218,13 @@ rabbitmq-service start
 cd Backend\eureka-server
 .\mvnw.cmd spring-boot:run
 
-# 3. Mock User Management + Room Reservation
-cd Backend\mock-s6
+# 3. User Management (MS1) puis Room Reservation (MS2)
+#    (commandes completes, avec les variables d'environnement : GUIDE_INTEGRATION_CAMPUSFIND.md, section 6)
+cd Backend\user-management-service
+.\mvnw.cmd spring-boot:run
+
+# 3 bis. Notification Service (MongoDB demarre, ou : npm run start:memoire)
+cd Backend\notification-messaging-service
 npm install      # premiere fois seulement
 npm start
 
@@ -232,17 +263,16 @@ cd Backend\study-community-service
 
 ## 11. Tester avec le frontend
 
-Le frontend permet de tester toutes les fonctionnalités :
+Le code de Study Community se trouve dans `Frontend/campusfind-web/src/app/features/study-community/`
+(pages, composants, API, routes et styles). Il permet de tester toutes les fonctionnalités :
 
-* **Tableau de bord** : prochaines séances, mes groupes, demandes d'adhésion à traiter ;
+* **Tableau de bord** : widget Study Community (prochaines séances, mes groupes, demandes d'adhésion) ;
 * **Groupes d'étude** et page d'un groupe : onglets Discussion, Séances, Membres ;
 * **Mes séances**, **Matières** ;
-* **OpenFeign (S6)** et **RabbitMQ (S7)** : pages de test des communications.
+* **Cloche** (barre du haut) et page **Notifications** : les événements RabbitMQ arrivent en direct.
 
-En bas de la barre latérale, « Connecté en tant que » permet de changer d'étudiant (Roua, Amine, Sarra) pour
-tester les droits. La **Console API** (en bas à droite) affiche le code HTTP de chaque requête.
-
-Le scénario de test détaillé se trouve dans `Documentation/Technical/GUIDE_CORRECTION_STUDY_COMMUNITY.md`.
+Sur la page de connexion, on saisit l'id d'un étudiant de User Management (MS1). L'id est vérifié chez MS1 par
+OpenFeign : un id inconnu est refusé, et le nom affiché est celui enregistré dans User Management.
 
 ---
 
@@ -254,10 +284,10 @@ Le scénario de test détaillé se trouve dans `Documentation/Technical/GUIDE_CO
 | Persistance PostgreSQL | ✅ Réalisé |
 | Enregistrement Eureka + Actuator | ✅ Réalisé |
 | Routage par l'API Gateway | ✅ Réalisé |
-| Communication synchrone OpenFeign | ✅ Réalisé (avec mock en attendant MS1 et MS2) |
+| Communication synchrone OpenFeign | ✅ Réalisé avec les vrais MS1 (jeton Keycloak) et MS2 |
 | Communication asynchrone RabbitMQ (producteur) | ✅ Réalisé |
 | Frontend de test | ✅ Réalisé |
-| Consommateur Notification Service | ⏳ À réaliser par le groupe |
+| Notification Service (consommateur Node.js + MongoDB) | ✅ Réalisé et branché sur la cloche du frontend |
 | Sécurité Keycloak (S8) | ⏳ À venir : remplacera l'entête `X-Student-Id` |
 | Dockerisation (S9) | ⏳ À venir |
 

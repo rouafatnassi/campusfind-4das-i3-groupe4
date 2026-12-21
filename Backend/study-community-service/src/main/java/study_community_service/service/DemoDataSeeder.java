@@ -22,23 +22,23 @@ public class DemoDataSeeder {
             var bd = community.ajouterMatiere(new MatiereCreate("BD", "Bases de données", "3DAS"));
             var groupe = community.creer(new GroupeCreate(java.getId(), "Java & Spring Boot",
                     "On avance ensemble sur les TP, les API REST et les microservices.",
-                    18, VisibiliteGroupe.PUBLIC), "roua.fatnassi");
-            community.envoyer(groupe.groupe().getId(), "roua.fatnassi",
+                    18, VisibiliteGroupe.PUBLIC), "1");
+            community.envoyer(groupe.groupe().getId(), "1",
                     new MessageCreate("Bienvenue ! Présentez-vous et partagez vos objectifs de révision ✨"));
-            community.rejoindre(groupe.groupe().getId(), "amine.benali");
-            community.envoyer(groupe.groupe().getId(), "amine.benali",
+            community.rejoindre(groupe.groupe().getId(), "2");
+            community.envoyer(groupe.groupe().getId(), "2",
                     new MessageCreate("Salut ! Je peux aider sur Spring Data JPA 👋"));
             sessions.creer(new SeanceCreate(groupe.groupe().getId(), "Révision Spring Boot",
                     "Annotations JPA, REST et validation des endpoints.",
                     LocalDateTime.now().plusDays(2).withHour(14).withMinute(0),
                     LocalDateTime.now().plusDays(2).withHour(16).withMinute(0),
-                    ModeSeance.EN_LIGNE, null, "https://meet.google.com/", 12), "roua.fatnassi");
+                    ModeSeance.EN_LIGNE, null, "https://meet.google.com/", 12), "1");
             community.creer(new GroupeCreate(cloud.getId(), "Cloud & microservices",
                     "Préparation des validations, architecture distribuée et Docker.",
-                    15, VisibiliteGroupe.PUBLIC), "sarra.trabelsi");
+                    15, VisibiliteGroupe.PUBLIC), "3");
             community.creer(new GroupeCreate(bd.getId(), "Club PostgreSQL",
                     "Exercices SQL, index et optimisation des requêtes.",
-                    8, VisibiliteGroupe.PRIVE), "amine.benali");
+                    8, VisibiliteGroupe.PRIVE), "2");
         };
     }
 }

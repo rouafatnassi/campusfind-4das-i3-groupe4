@@ -1,6 +1,6 @@
 import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Api } from '../core/api';
+import { Session } from '../core/session';
 import { SERVICES } from '../core/services';
 import { Icone } from '../components/icone';
 
@@ -18,7 +18,7 @@ interface Annonce { code: string; service: string; texte: string; lieu: string; 
           <a href="#services">Services</a>
           <a href="#fonctionnement">Comment ça marche</a>
         </nav>
-        @if (api.etudiant()) {
+        @if (session.id()) {
           <a class="bouton" routerLink="/app">Ouvrir mon espace</a>
         } @else {
           <a class="bouton" routerLink="/connexion">Se connecter</a>
@@ -217,7 +217,7 @@ interface Annonce { code: string; service: string; texte: string; lieu: string; 
   `]
 })
 export class AccueilPage implements OnDestroy {
-  api = inject(Api);
+  session = inject(Session);
   services = SERVICES;
   heure = signal(this.maintenant());
   private minuteur = setInterval(() => this.heure.set(this.maintenant()), 15000);

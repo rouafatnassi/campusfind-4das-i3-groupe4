@@ -6,9 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import study_community_service.api.ApiException;
 import study_community_service.api.Requests.*;
-import study_community_service.client.UserManagementClient;
 import study_community_service.domain.*;
-import study_community_service.dto.EtudiantDto;
 import study_community_service.dto.MembreProfil;
 import study_community_service.producer.CommunityProducer;
 import study_community_service.repository.*;
@@ -30,7 +28,7 @@ public class CommunityService {
     private final SeanceRepository seances;
     private final ParticipationRepository participations;
     private final CommunityProducer producer;
-    private final UserManagementClient userClient;
+    private final Annuaire annuaire;
 
     public CommunityService(MatiereRepository matieres,
                             GroupeRepository groupes,
@@ -39,7 +37,7 @@ public class CommunityService {
                             SeanceRepository seances,
                             ParticipationRepository participations,
                             CommunityProducer producer,
-                            UserManagementClient userClient) {
+                            Annuaire annuaire) {
         this.matieres = matieres;
         this.groupes = groupes;
         this.adhesions = adhesions;
@@ -47,7 +45,7 @@ public class CommunityService {
         this.seances = seances;
         this.participations = participations;
         this.producer = producer;
-        this.userClient = userClient;
+        this.annuaire = annuaire;
     }
 
     // =========================================================
@@ -192,7 +190,7 @@ public class CommunityService {
         verifierProprietaire(id, actor);
         act(g);
         g.archiver();
-        notifierMembres(id, actor, "group.archived", id,
+        notifierMembres(id, actor, "group.archived",
                 "Le groupe \"" + g.getNom() + "\" a ete archive.");
         return vue(g, actor);
     }
@@ -203,7 +201,7 @@ public class CommunityService {
         GroupeEtude g = groupe(id);
         verifierProprietaire(id, actor);
 
-        notifierMembres(id, actor, "group.deleted", id,
+        notifierMembres(id, actor, "group.deleted",
                 "Le groupe \"" + g.getNom() + "\" a ete supprime.");
 
         // Supprimer d'abord les "enfants" (relations 1 a 0..* du diagramme)
@@ -249,14 +247,14 @@ public class CommunityService {
             adh.accepter();
             adhesions.save(adh);
             producer.envoyerNotification("group.member-joined", g.getCreateurId(), id,
-                    actor + " a rejoint votre groupe \"" + g.getNom() + "\".");
+                    annuaire.nom(actor) + " a rejoint votre groupe \"" + g.getNom() + "\".");
         } else {
             // Groupe prive : demande en attente de validation
             adh.setStatut(StatutAdhesion.EN_ATTENTE);
             adh.setSortieLe(null);
             adhesions.save(adh);
             producer.envoyerNotification("group.join-requested", g.getCreateurId(), id,
-                    actor + " demande a rejoindre votre groupe \"" + g.getNom() + "\".");
+                    annuaire.nom(actor) + " demande a rejoindre votre groupe \"" + g.getNom() + "\".");
         }
         return adh;
     }
@@ -290,8 +288,7 @@ public class CommunityService {
     @Transactional(readOnly = true)
     public MembreProfil profilMembre(Long id, Long membershipId, String actor) {
         AdhesionGroupe a = membre(id, membershipId, actor);
-        EtudiantDto profil = userClient.getEtudiantById(a.getEtudiantId());
-        return new MembreProfil(a, profil);
+        return new MembreProfil(a, annuaire.profil(a.getEtudiantId()));
     }
 
     @Transactional
@@ -411,8 +408,8 @@ public class CommunityService {
         m.setContenu(input.contenu().trim());
         messages.saveAndFlush(m);
 
-        notifierMembres(id, actor, "message.created", m.getId(),
-                actor + " a ecrit dans \"" + g.getNom() + "\".");
+        notifierMembres(id, actor, "message.created",
+                annuaire.nom(actor) + " a ecrit dans \"" + g.getNom() + "\".");
         return m;
     }
 
@@ -445,13 +442,19 @@ public class CommunityService {
     // METHODES UTILITAIRES (utilisees aussi par SeanceService)
     // =========================================================
 
-    /** Envoie une notification a tous les membres actifs du groupe, sauf l'auteur de l'action. */
-    void notifierMembres(Long groupeId, String auteur, String type, Long ressourceId, String texte) {
-        adhesions.findByGroupeIdAndStatut(groupeId, StatutAdhesion.ACTIVE)
+    /** Publie UN evenement pour tous les membres actifs du groupe, sauf l'auteur de l'action. */
+    void notifierMembres(Long groupeId, String auteur, String action, String texte) {
+        List<String> destinataires = adhesions.findByGroupeIdAndStatut(groupeId, StatutAdhesion.ACTIVE)
                 .stream()
                 .map(AdhesionGroupe::getEtudiantId)
                 .filter(studentId -> !studentId.equals(auteur))
-                .forEach(studentId -> producer.envoyerNotification(type, studentId, ressourceId, texte));
+                .toList();
+        producer.publier(action, destinataires, groupeId, texte);
+    }
+
+    /** Nom affichable d'un etudiant (MS1), pour les textes de notification. */
+    String nom(String etudiantId) {
+        return annuaire.nom(etudiantId);
     }
 
     public GroupeEtude groupe(Long id) {

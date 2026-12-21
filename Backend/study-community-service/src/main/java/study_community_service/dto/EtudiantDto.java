@@ -1,9 +1,12 @@
 package study_community_service.dto;
 
 /**
- * DTO distant : reprend exactement les cles du JSON renvoye par MS1.
- * etudiantId est un String dans le diagramme de classes, donc id est un String ici.
- * A ajuster si MS1 (Ahmed) renvoie d'autres champs.
+ * Profil simplifie d'un etudiant renvoye au frontend (onglet Membres > Profil).
+ * Construit a partir de la reponse de MS1 (UtilisateurDto).
  */
 public record EtudiantDto(String id, String nom) {
+
+    public static EtudiantDto depuis(UtilisateurDto u) {
+        return new EtudiantDto(String.valueOf(u.id()), u.nomComplet());
+    }
 }

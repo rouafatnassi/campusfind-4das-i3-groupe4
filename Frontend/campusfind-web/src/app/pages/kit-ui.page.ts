@@ -36,9 +36,10 @@ import { Icone } from '../components/icone';
         <h2>Les trois règles</h2>
         <ol class="regles">
           <li>Aucune couleur en dur : utilisez les variables <code>var(--encre)</code>, <code>var(--service)</code>, <code>var(--bord)</code>…</li>
-          <li>Réutilisez les classes de cette page (<code>carte</code>, <code>badge</code>, <code>champ</code>…) et les composants
-            <code>app-modal</code>, <code>app-badge</code>, <code>app-avatar</code>, <code>app-icone</code>.</li>
-          <li>Déclarez votre service dans <code>core/services.ts</code> : le menu, la landing page et la couleur de vos pages suivent automatiquement.</li>
+          <li>Réutilisez les classes de cette page (<code>carte</code>, <code>badge</code>, <code>champ</code>…) et les composants communs
+            <code>app-modal</code>, <code>app-avatar</code>, <code>app-icone</code> (dossier <code>components/</code>).</li>
+          <li>Travaillez uniquement dans <code>features/&lt;votre-service&gt;/</code> (pages, API, routes, SCSS), puis branchez-le en une ligne :
+            <code>loadChildren</code> dans <code>app.routes.ts</code> et votre fiche dans <code>core/services.ts</code>.</li>
         </ol>
       </section>
 
@@ -249,7 +250,7 @@ export class KitUiPage {
 <a class="bouton" routerLink="/app">Lien en forme de bouton</a>`,
     badges: `<span class="badge vert">Confirmée</span>
 <span class="badge orange">En attente</span>
-<app-badge [valeur]="seance.statut" />   <!-- libellé + couleur automatiques -->`,
+<span class="badge rouge">Annulée</span>`,
     avatars: `<app-avatar [id]="etudiantId" [taille]="36" />
 <app-icone nom="livre" [taille]="20" />`,
     formulaire: `<label class="champ">Titre <input name="titre" [(ngModel)]="form.titre" required></label>

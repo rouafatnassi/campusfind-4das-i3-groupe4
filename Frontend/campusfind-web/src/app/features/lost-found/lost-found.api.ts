@@ -2,10 +2,12 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Annonce, MessageAnnonce } from './lost-found.models';
+import { Session } from '../../core/session';
 
 @Injectable({ providedIn: 'root' })
 export class LostFoundApi {
   private http = inject(HttpClient);
+  private session = inject(Session);
   private readonly annoncesUrl = '/api/annonces';
   private readonly messagesUrl = '/api/messages';
 
@@ -69,13 +71,19 @@ export class LostFoundApi {
     return this.http.delete<void>(`${this.messagesUrl}/${id}`);
   }
 
+  /** Id numerique User Management de l'etudiant connecte : identite commune (core/session.ts). */
   idUtilisateurConnecte(): number {
-    const raw = this.safeStorageGet('campusfind-user-id');
-    const id = raw ? Number(raw) : NaN;
+    const id = Number(this.session.id());
     if (!Number.isSafeInteger(id) || id <= 0) {
-      throw new Error('Identifiant numérique User Management manquant. Configurez campusfind-user-id après la connexion.');
+      throw new Error('Vous devez être connecté pour effectuer cette action.');
     }
     return id;
+  }
+
+  /** Photo servie par Lost & Found via la Gateway (/uploads/annonces/** -> lost-found-service). */
+  urlPhoto(photo: string): string {
+    // Chemin relatif ('/uploads/annonces/...') : le proxy Angular l'envoie a la Gateway (port 8090)
+    return photo;
   }
   private creerFormData(
       payload: Partial<Annonce>,
@@ -95,9 +103,5 @@ export class LostFoundApi {
     });
 
     return formData;
-  }
-
-  private safeStorageGet(key: string): string | null {
-    try { return localStorage.getItem(key); } catch { return null; }
   }
 }

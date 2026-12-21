@@ -2,11 +2,11 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { Api } from '../core/api';
+import { Session } from '../core/session';
 import { SERVICES, serviceDeRoute } from '../core/services';
-import { nomAffiche } from '../core/labels';
 import { Avatar } from '../components/avatar';
 import { Icone } from '../components/icone';
+import { ClocheNotifications } from '../features/notifications/cloche-notifications';
 
 /**
  * Shell commun de l'application (tous les microservices) :
@@ -16,7 +16,7 @@ import { Icone } from '../components/icone';
  */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Avatar, Icone],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Avatar, Icone, ClocheNotifications],
   template: `
     <div class="app">
       <aside class="sidebar" [class.ouverte]="menuOuvert()" (click)="fermerSurMobile($event)">
@@ -42,8 +42,8 @@ import { Icone } from '../components/icone';
         </nav>
 
         <div class="sidebar-pied">
-          <app-avatar [id]="api.etudiant()" [taille]="36" />
-          <div class="qui"><b>{{ nom(api.etudiant()) }}</b><small class="muet">{{ api.etudiant() }}</small></div>
+          <app-avatar [id]="session.id()" [nomComplet]="session.nom()" [taille]="36" />
+          <div class="qui"><b>{{ session.nom() }}</b><small class="muet">Étudiant n°{{ session.id() }}</small></div>
           <button class="icone" (click)="deconnecter()" title="Se déconnecter" aria-label="Se déconnecter"><app-icone nom="sortie" /></button>
         </div>
       </aside>
@@ -55,7 +55,8 @@ import { Icone } from '../components/icone';
             @if (courant(); as s) { <span class="point-service"></span> {{ s.nom }} } @else { Accueil }
           </span>
           <span class="espace"></span>
-          <span class="muet">{{ aujourdhui }}</span>
+          <span class="muet date-jour">{{ aujourdhui }}</span>
+          <app-cloche-notifications />
         </header>
         <main class="contenu"><router-outlet /></main>
       </div>
@@ -63,10 +64,9 @@ import { Icone } from '../components/icone';
   `
 })
 export class AppShell {
-  api = inject(Api);
+  session = inject(Session);
   private router = inject(Router);
   services = SERVICES;
-  nom = nomAffiche;
   menuOuvert = signal(false);
   aujourdhui = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -79,7 +79,7 @@ export class AppShell {
   }
 
   deconnecter() {
-    this.api.deconnecter();
+    this.session.deconnecter();
     this.router.navigate(['/']);
   }
 }

@@ -7,12 +7,13 @@ import org.springframework.transaction.annotation.Transactional;
 import study_community_service.api.Requests.*;
 import study_community_service.client.RoomReservationClient;
 import study_community_service.domain.*;
-import study_community_service.dto.ReservationRequest;
-import study_community_service.dto.ReservationResponse;
+import study_community_service.dto.ReservationSalleRequest;
+import study_community_service.dto.ReservationSalleResponse;
 import study_community_service.producer.CommunityProducer;
 import study_community_service.repository.*;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
@@ -20,6 +21,11 @@ import java.util.List;
  */
 @Service
 public class SeanceService {
+
+    /** Format des heures attendu par Room Reservation (LocalTime) : "14:00:00". */
+    private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm:ss");
+    /** Date lisible dans les notifications : "22/12 a 14:00". */
+    private static final DateTimeFormatter DATE_TEXTE = DateTimeFormatter.ofPattern("dd/MM 'a' HH:mm");
 
     private final SeanceRepository seances;
     private final ParticipationRepository participations;
@@ -109,26 +115,34 @@ public class SeanceService {
         s.setLienVisio(input.lienVisio());
         s.setCapaciteMax(input.capaciteMax());
 
-        if (!physique) {
-            // Seance en ligne : pas de salle a reserver
-            s.setStatut(StatutSeance.CONFIRMED);
-        } else if (!reservationsEnabled) {
-            // MS2 non disponible dans l'environnement : la seance attend sa salle
-            s.setStatut(StatutSeance.PENDING_ROOM);
-        } else {
+        if (physique && !input.debut().toLocalDate().equals(input.fin().toLocalDate())) {
+            CommunityService.conflict("Une seance sur campus doit commencer et finir le meme jour (reservation de salle).");
+        }
+
+        // La seance est d'abord enregistree pour obtenir son id (envoye a MS2 comme sessionId)
+        s.setStatut(physique ? StatutSeance.PENDING_ROOM : StatutSeance.CONFIRMED);
+        seances.saveAndFlush(s);
+
+        if (physique && reservationsEnabled) {
             // Appel synchrone OpenFeign : POST /api/reservations sur room-reservation-service.
-            // En cas d'erreur Feign, ApiErrors renvoie 404 / 503 / 502 (atelier 3).
-            ReservationResponse r = reservations.reserver(new ReservationRequest(
-                    input.espaceId(), input.debut().toString(), input.fin().toString(),
-                    actor, "Seance de revision : " + input.titre().trim()));
-            if (r == null || !"CONFIRMED".equalsIgnoreCase(r.statut())) {
+            // Si MS2 refuse (409 salle prise, 400 horaires / capacite, 404 salle inconnue) ou est arrete (503),
+            // ApiErrors renvoie l'erreur au frontend et la transaction annule la creation de la seance.
+            ReservationSalleResponse r = reservations.reserver(new ReservationSalleRequest(
+                    actor,
+                    input.debut().toLocalDate().toString(),
+                    input.debut().toLocalTime().format(HEURE),
+                    input.fin().toLocalTime().format(HEURE),
+                    input.capaciteMax(),
+                    String.valueOf(s.getId()),
+                    String.valueOf(g.getId()),
+                    input.espaceId()));
+            if (r == null || r.id() == null || !"CONFIRMED".equalsIgnoreCase(r.status())) {
                 CommunityService.conflict("La salle n'est pas disponible sur ce creneau.");
             }
             s.setReservationId(r.id());
             s.setStatut(StatutSeance.CONFIRMED);
         }
-
-        seances.saveAndFlush(s);
+        // Sinon (community.reservations.enabled=false) : la seance reste PENDING_ROOM
 
         // L'organisateur est automatiquement inscrit.
         ParticipationSeance p = new ParticipationSeance();
@@ -136,8 +150,8 @@ public class SeanceService {
         p.setEtudiantId(actor);
         participations.save(p);
 
-        community.notifierMembres(g.getId(), actor, "session.created", s.getId(),
-                actor + " a planifie la seance \"" + s.getTitre() + "\" le " + s.getDebut() + ".");
+        community.notifierMembres(g.getId(), actor, "session.created",
+                community.nom(actor) + " a planifie la seance \"" + s.getTitre() + "\" le " + s.getDebut().format(DATE_TEXTE) + ".");
         return vue(s, actor);
     }
 
@@ -195,6 +209,7 @@ public class SeanceService {
             CommunityService.conflict("Impossible d'annuler cette seance.");
         }
         s.annuler();
+        libererSalle(s);
         notifierInscrits(s, actor, "session.cancelled", "La seance \"" + s.getTitre() + "\" a ete annulee.");
         return vue(s, actor);
     }
@@ -219,6 +234,9 @@ public class SeanceService {
         if (s.getStatut() != StatutSeance.CANCELLED && s.getStatut() != StatutSeance.COMPLETED) {
             notifierInscrits(s, actor, "session.cancelled",
                     "La seance \"" + s.getTitre() + "\" a ete supprimee.");
+        }
+        if (s.getStatut() != StatutSeance.CANCELLED) {
+            libererSalle(s);
         }
         participations.deleteBySeanceId(id);
         seances.delete(s);
@@ -258,8 +276,8 @@ public class SeanceService {
         }
         participations.save(p);
 
-        producer.envoyerNotification("session.joined", s.getOrganisateurId(), id,
-                actor + " s'est inscrit(e) a ta seance \"" + s.getTitre() + "\".");
+        producer.envoyerNotification("session.joined", s.getOrganisateurId(), s.getGroupeId(),
+                community.nom(actor) + " s'est inscrit(e) a ta seance \"" + s.getTitre() + "\".");
         return p;
     }
 
@@ -328,13 +346,31 @@ public class SeanceService {
         }
     }
 
-    private void notifierInscrits(SeanceRevision s, String auteur, String type, String texte) {
-        participations.findBySeanceIdOrderByInscritLeAsc(s.getId())
+    /** Publie UN evenement pour les inscrits de la seance, sauf l'auteur de l'action. */
+    private void notifierInscrits(SeanceRevision s, String auteur, String action, String texte) {
+        List<String> destinataires = participations.findBySeanceIdOrderByInscritLeAsc(s.getId())
                 .stream()
                 .filter(p -> p.getStatut() == StatutParticipation.INSCRIT)
                 .map(ParticipationSeance::getEtudiantId)
                 .filter(studentId -> !studentId.equals(auteur))
-                .forEach(studentId -> producer.envoyerNotification(type, studentId, s.getId(), texte));
+                .toList();
+        producer.publier(action, destinataires, s.getGroupeId(), texte);
+    }
+
+    /**
+     * Libere la salle chez MS2 (POST /api/reservations/{id}/cancel).
+     * Si MS2 ne repond pas, l'annulation de la seance n'est pas bloquee : on l'ecrit dans les logs.
+     */
+    private void libererSalle(SeanceRevision s) {
+        if (s.getReservationId() == null || !reservationsEnabled) {
+            return;
+        }
+        try {
+            reservations.annuler(s.getReservationId(), s.getOrganisateurId());
+        } catch (RuntimeException e) {
+            System.out.println("Reservation " + s.getReservationId() + " non annulee chez Room Reservation : "
+                    + e.getMessage());
+        }
     }
 
     private SeanceVue vue(SeanceRevision s, String actor) {

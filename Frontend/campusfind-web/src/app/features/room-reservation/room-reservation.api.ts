@@ -2,13 +2,12 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Reservation, ReservationRequest, StudySpace } from './room-reservation.models';
-
-/** Cle partagee avec MS3 : id numerique User Management de l'etudiant connecte. */
-const CLE_ID_ETUDIANT = 'campusfind-user-id';
+import { Session } from '../../core/session';
 
 @Injectable({ providedIn: 'root' })
 export class RoomReservationApi {
   private http = inject(HttpClient);
+  private session = inject(Session);
   private readonly sallesUrl = '/api/study-spaces';
   private readonly reservationsUrl = '/api/reservations';
 
@@ -39,18 +38,16 @@ export class RoomReservationApi {
   }
 
   // ---------- Identité ----------
-  /** Id numerique de l'etudiant connecte (string, ex. "1"), ou null s'il n'est pas configure. */
+  /** Id numerique de l'etudiant connecte (string, ex. "1") : identite commune (core/session.ts). */
   idEtudiantConnecte(): string | null {
-    let raw: string | null = null;
-    try { raw = localStorage.getItem(CLE_ID_ETUDIANT); } catch { /* navigation privee */ }
-    const id = raw ? Number(raw.trim()) : NaN;
-    return Number.isSafeInteger(id) && id > 0 ? String(id) : null;
+    return this.session.id() || null;
   }
 
+  /** Secours si aucune session (normalement impossible : /app est protege par connecteGuard). */
   definirIdEtudiant(id: string | number): boolean {
     const n = Number(String(id).trim());
     if (!Number.isSafeInteger(n) || n <= 0) return false;
-    try { localStorage.setItem(CLE_ID_ETUDIANT, String(n)); } catch { /* navigation privee */ }
+    this.session.connecter({ id: String(n), nom: `Étudiant n°${n}` });
     return true;
   }
 

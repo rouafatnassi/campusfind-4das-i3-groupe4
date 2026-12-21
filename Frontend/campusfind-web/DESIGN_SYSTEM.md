@@ -30,22 +30,30 @@ pour la lisibilité). Les deux sont installées avec npm (`@fontsource`), elles 
 
 ---
 
-## 2. Où sont les fichiers
+## 2. Architecture : un dossier par microservice
 
 ```
-Frontend/campusfind-web/
-├── src/theme/campusfind-theme.scss   THÈME COMMUN : variables, boutons, cartes, formulaires, shell...
-├── src/styles.scss                   importe le thème + une section par microservice
-├── src/app/core/services.ts          REGISTRE DES SERVICES (nom, couleur, route, description)
-├── src/app/core/ui.ts                notifications (toast) et confirmations
-├── src/app/core/erreurs.ts           affiche automatiquement les erreurs du backend
-├── src/app/layout/app-shell.ts       barre latérale + barre du haut (communes)
-├── src/app/components/               app-modal, app-badge, app-avatar, app-icone
-└── src/app/pages/
-    ├── accueil.page.ts               landing page publique
-    ├── connexion.page.ts             connexion
-    ├── kit-ui.page.ts                démo des composants
-    └── ...                           pages de chaque service
+Frontend/campusfind-web/src/
+├── styles.scss                       importe UNIQUEMENT le thème (aucune section de service)
+├── theme/campusfind-theme.scss       THÈME COMMUN : variables, boutons, cartes, formulaires, shell
+└── app/
+    ├── app.routes.ts                 une ligne loadChildren par service
+    ├── core/                         COMMUN (à ne modifier qu'en accord avec l'équipe)
+    │   ├── session.ts                étudiant connecté : id numérique User Management, garde /app
+    │   ├── identite.interceptor.ts   ajoute X-Student-Id à tous les appels /api
+    │   ├── annuaire.ts               noms réels des étudiants (lus chez User Management via Study Community)
+    │   ├── erreurs.ts                affiche les erreurs du backend (message ou detail)
+    │   ├── services.ts               REGISTRE DES SERVICES (nom, couleur, route, sous-menu)
+    │   ├── format.ts                 noms et dates (nomAffiche, dateLongue, depuis…)
+    │   └── ui.ts                     toasts et confirmations
+    ├── components/                   COMMUN : app-modal, app-avatar, app-icone
+    ├── layout/app-shell.ts           COMMUN : barre latérale, barre du haut, cloche
+    ├── pages/                        COMMUN : accueil, connexion, kit-ui, tableau de bord
+    └── features/                     UN DOSSIER PAR ÉQUIPE
+        ├── study-community/          MS5 : pages/, components/, *.api.ts, *.models.ts, *.routes.ts, *.scss
+        ├── room-reservation/         MS2
+        ├── lost-found/               MS3
+        └── notifications/            MS7 : cloche, page, widget du tableau de bord
 ```
 
 ---
@@ -54,47 +62,61 @@ Frontend/campusfind-web/
 
 1. **Aucune couleur en dur.** Utilisez les variables : `var(--encre)`, `var(--service)`, `var(--bord)`, `var(--muet)`…
 2. **Réutilisez les classes et composants** de la page `/kit-ui`. N'inventez pas un nouveau style de bouton ou de carte.
-3. **Déclarez votre service** dans `core/services.ts` : le menu, la landing page et la couleur de vos pages suivent
-   automatiquement.
+3. **Restez dans votre dossier** `features/<votre-service>/`. Hors de ce dossier, vous ne modifiez que **deux lignes** :
+   `app.routes.ts` (votre `loadChildren`) et votre fiche dans `core/services.ts`. Résultat : pas de conflit Git entre équipes.
 
 ---
 
 ## 4. Intégrer votre microservice (pas à pas)
 
-Exemple : l'équipe **Objets perdus et trouvés** (`ms3`).
+Exemple : l'équipe **Expression étudiante** (`ms4`).
 
-**Étape 1 : créer vos pages** dans `src/app/pages/` (par exemple `annonces.page.ts`), en copiant la structure d'une
-page existante (`matieres.page.ts` est un bon modèle de CRUD).
-
-**Étape 2 : déclarer vos routes** dans `src/app/app.routes.ts`, dans les `children` de `app` :
-```ts
-{ path: 'objets-perdus', component: AnnoncesPage, title: 'Objets perdus · CampusFind' },
-{ path: 'objets-perdus/:id', component: AnnoncePage, title: 'Annonce · CampusFind' },
+**Étape 1 : créer votre dossier** `src/app/features/student-expression/` avec :
+```
+student-expression.routes.ts    vos routes
+student-expression.api.ts       vos appels HTTP (via /api, donc via la Gateway)
+student-expression.models.ts    vos interfaces TypeScript
+student-expression.scss         vos styles (variables du thème uniquement)
+publications.page.ts            vos pages
 ```
 
-**Étape 3 : mettre à jour votre ligne** dans `src/app/core/services.ts` :
+**Étape 2 : vos routes**, dans votre fichier `student-expression.routes.ts` :
 ```ts
-{
-  code: 'ms3', nom: 'Objets perdus et trouvés', icone: 'loupe',
-  route: '/app/objets-perdus',          // préfixe de vos routes
-  disponible: true,                     // retire la mention « bientôt »
-  description: '...',
-  sousMenu: [                           // facultatif
-    { libelle: 'Annonces', route: '/app/objets-perdus' },
-    { libelle: 'Mes déclarations', route: '/app/objets-perdus/miennes' }
-  ]
-}
-```
-Le shell pose alors la classe `.ms3` sur vos pages : `var(--service)` devient ambre partout.
-
-**Étape 4 : appeler votre API à travers la Gateway** (port 8090). Le proxy `proxy.conf.json` envoie `/api/**` vers
-la Gateway, et la Gateway route `/api/annonces/**` vers votre service :
-```ts
-this.http.get('/api/annonces')
+import { Routes } from '@angular/router';
+export default [
+  { path: '', pathMatch: 'full', redirectTo: 'publications' },
+  { path: 'publications', title: 'Publications · CampusFind',
+    loadComponent: () => import('./publications.page').then(m => m.PublicationsPage) }
+] satisfies Routes;
 ```
 
-**Étape 5 : si vous avez besoin de styles propres**, ajoutez une section à votre nom dans `src/styles.scss`, en
-utilisant uniquement les variables du thème.
+**Étape 3 : une ligne** dans `app.routes.ts`, dans les `children` de `app` :
+```ts
+{ path: 'expression', loadChildren: () => import('./features/student-expression/student-expression.routes') },
+```
+
+**Étape 4 : votre fiche** dans `core/services.ts` : `route: '/app/expression'`, `disponible: true`, `sousMenu`.
+Le shell pose alors la classe `.ms4` sur vos pages : `var(--service)` prend la couleur de votre service.
+
+**Étape 5 : l'identité de l'étudiant.** Ne lisez jamais `localStorage` vous-même :
+```ts
+private session = inject(Session);        // core/session.ts
+const id = this.session.id();             // "1", "2"... (id numérique User Management)
+```
+L'entête `X-Student-Id` est ajouté automatiquement à vos appels `/api` par `core/identite.interceptor.ts`.
+Pour afficher le nom d'un étudiant à partir de son id : `nomAffiche(id)` (`core/format.ts`). Le nom réel est lu
+chez User Management et la page se met à jour toute seule dès qu'il arrive.
+
+**Étape 6 : vos styles** dans `student-expression.scss`, chargé par chaque composant :
+`styleUrl: './student-expression.scss'`.
+
+**Étape 7 (facultatif) : un widget sur le tableau de bord.** Créez un composant dans votre dossier
+(exemple : `features/study-community/components/apercu-communaute.ts`) et ajoutez sa balise dans
+`pages/tableau-de-bord.page.ts`.
+
+**Étape 8 : les notifications.** Votre backend publie un événement dans RabbitMQ (contrat du Notification Service :
+`eventId`, `sourceService`, `eventType`, `occurredAt`, `recipientIds`, `payload`). La cloche l'affiche
+automatiquement, à la couleur de votre service (champ `backend` de votre fiche dans `core/services.ts`).
 
 ---
 
@@ -122,7 +144,6 @@ utilisant uniquement les variables du thème.
 ### Composants Angular
 ```html
 <app-modal [ouvert]="ouvert()" titre="Nouvelle annonce" (fermer)="ouvert.set(false)"> … </app-modal>
-<app-badge [valeur]="annonce.statut" />        <!-- libellé français + couleur (core/labels.ts) -->
 <app-avatar [id]="etudiantId" [taille]="36" />
 <app-icone nom="loupe" [taille]="20" />
 ```
@@ -134,7 +155,7 @@ this.ui.toast('Annonce publiée');                         // succès
 this.ui.toast('Cette annonce est déjà clôturée.', 'ko');  // erreur
 if (await this.ui.confirmer('Supprimer cette annonce ?', 'Supprimer')) { … }
 ```
-Les erreurs renvoyées par le backend (`{ status, message }`) s'affichent toutes seules grâce à `core/erreurs.ts` :
+Les erreurs renvoyées par le backend (`{ message }` ou `{ detail }`) s'affichent toutes seules grâce à `core/erreurs.ts` :
 pas besoin de les gérer dans chaque page.
 
 ---

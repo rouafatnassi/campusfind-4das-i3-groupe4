@@ -14,6 +14,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 import java.time.Instant;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Gestion centralisee des erreurs (@RestControllerAdvice).
@@ -68,13 +70,37 @@ public class ApiErrors {
      */
     @ExceptionHandler(FeignException.class)
     ResponseEntity<?> feign(FeignException e) {
+        String detail = messageDistant(e);
         if (e instanceof FeignException.NotFound) {
-            return error(HttpStatus.NOT_FOUND, "Ressource introuvable dans le microservice distant.");
+            return error(HttpStatus.NOT_FOUND, "Ressource introuvable dans le microservice distant"
+                    + (detail.isEmpty() ? "." : " : " + detail));
+        }
+        // Room Reservation refuse la reservation : salle deja prise (409) ou demande invalide (400)
+        if (e instanceof FeignException.Conflict) {
+            return error(HttpStatus.CONFLICT, "Salle indisponible" + (detail.isEmpty() ? "." : " : " + detail));
+        }
+        if (e instanceof FeignException.BadRequest) {
+            return error(HttpStatus.valueOf(422), "Reservation refusee par Room Reservation"
+                    + (detail.isEmpty() ? "." : " : " + detail));
+        }
+        if (e instanceof FeignException.Unauthorized || e instanceof FeignException.Forbidden) {
+            return error(HttpStatus.BAD_GATEWAY,
+                    "Acces refuse par le microservice distant (jeton Keycloak manquant ou role insuffisant).");
         }
         if (e instanceof RetryableException || e.status() == 503) {
             return error(HttpStatus.SERVICE_UNAVAILABLE, "Microservice distant indisponible. Reessaie plus tard.");
         }
         return error(HttpStatus.BAD_GATEWAY, "Reponse invalide du microservice distant.");
+    }
+
+    /** Message d'erreur renvoye par l'autre service ("detail" de ProblemDetail ou "message"). */
+    private static String messageDistant(FeignException e) {
+        String corps = e.contentUTF8();
+        if (corps == null || corps.isBlank()) {
+            return "";
+        }
+        Matcher m = Pattern.compile("\"(?:detail|message)\"\\s*:\\s*\"([^\"]{1,300})\"").matcher(corps);
+        return m.find() ? m.group(1) : "";
     }
 
     private ResponseEntity<Map<String, Object>> error(HttpStatus status, String message) {
