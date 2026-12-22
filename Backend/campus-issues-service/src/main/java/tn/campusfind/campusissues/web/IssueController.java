@@ -7,6 +7,7 @@ import tn.campusfind.campusissues.dto.AddPhotoUrlRequest;
 import tn.campusfind.campusissues.dto.ChangeStatusRequest;
 import tn.campusfind.campusissues.dto.CommentResponse;
 import tn.campusfind.campusissues.dto.CreateIssueRequest;
+import tn.campusfind.campusissues.dto.CurrentUserResponse;
 import tn.campusfind.campusissues.dto.HistoryResponse;
 import tn.campusfind.campusissues.dto.IssueDetailResponse;
 import tn.campusfind.campusissues.dto.IssueSummaryResponse;
@@ -52,10 +53,16 @@ public class IssueController {
 		this.issueService = issueService;
 	}
 
+	@GetMapping("/me")
+	@Operation(summary = "Current authenticated user id and role as seen by MS6")
+	public CurrentUserResponse me() {
+		return issueService.getCurrentUser();
+	}
+
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	@PreAuthorize("hasRole('STUDENT')")
-	@Operation(summary = "Create a report. Status starts at SUBMITTED. userId comes from the JWT subject.")
+	@Operation(summary = "Create a report. Status starts at SUBMITTED. userId comes from the authenticated user.")
 	public IssueDetailResponse create(@Valid @RequestBody CreateIssueRequest request) {
 		return issueService.createIssue(request);
 	}
@@ -66,8 +73,9 @@ public class IssueController {
 			@RequestParam(required = false) IssueStatus status,
 			@RequestParam(required = false) IssueType type,
 			@RequestParam(required = false) Long spaceId,
+			@RequestParam(required = false) String q,
 			@PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-		return issueService.listIssues(status, type, spaceId, pageable);
+		return issueService.listIssues(status, type, spaceId, q, pageable);
 	}
 
 	@GetMapping("/{id}")

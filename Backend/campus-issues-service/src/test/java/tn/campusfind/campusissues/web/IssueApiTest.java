@@ -46,6 +46,22 @@ class IssueApiTest {
 	private RabbitTemplate rabbitTemplate;
 
 	@Test
+	void meReturnsAuthenticatedUserRoleAndDemoModeFalse() throws Exception {
+		mockMvc.perform(get("/api/issues/me").with(student(1)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.userId").value(1))
+				.andExpect(jsonPath("$.role").value("STUDENT"))
+				.andExpect(jsonPath("$.isAdmin").value(false))
+				.andExpect(jsonPath("$.demoMode").value(false));
+
+		mockMvc.perform(get("/api/issues/me").with(admin(2)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.userId").value(2))
+				.andExpect(jsonPath("$.role").value("ADMIN"))
+				.andExpect(jsonPath("$.isAdmin").value(true));
+	}
+
+	@Test
 	void studentCreatesListsAndCannotSeeAnotherStudentsReport() throws Exception {
 		mockMvc.perform(post("/api/issues")
 						.with(student(1))
@@ -68,8 +84,19 @@ class IssueApiTest {
 	}
 
 	@Test
-	void missingTokenIsRejected() throws Exception {
+	void missingTokenAndDemoHeaderRejectedWhenDemoModeDisabled() throws Exception {
 		mockMvc.perform(get("/api/issues"))
+				.andExpect(status().isUnauthorized());
+
+		mockMvc.perform(get("/api/issues").header("X-Student-Id", "1"))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void invalidBearerTokenIsRejectedEvenWithStudentHeader() throws Exception {
+		mockMvc.perform(get("/api/issues")
+						.header("Authorization", "Bearer invalid.jwt.token")
+						.header("X-Student-Id", "2"))
 				.andExpect(status().isUnauthorized());
 	}
 
@@ -83,10 +110,52 @@ class IssueApiTest {
 	}
 
 	@Test
-	void otherStudentCannotOpenTheReport() throws Exception {
+	void otherStudentCannotOpenUpdateOrDeleteReport() throws Exception {
 		String id = createIssue(1, "Mine");
+
 		mockMvc.perform(get("/api/issues/" + id).with(student(2)))
 				.andExpect(status().isNotFound());
+
+		mockMvc.perform(put("/api/issues/" + id)
+						.with(student(2))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"title":"Hijacked"}
+								"""))
+				.andExpect(status().isNotFound());
+
+		mockMvc.perform(delete("/api/issues/" + id).with(student(2)))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void statusChangeRequiresNonBlankNoteAndFollowsTransitions() throws Exception {
+		String id = createIssue(1, "Projector");
+
+		mockMvc.perform(patch("/api/issues/" + id + "/status")
+						.with(admin(2))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"status":"IN_PROGRESS","note":"   "}
+								"""))
+				.andExpect(status().isBadRequest());
+
+		mockMvc.perform(patch("/api/issues/" + id + "/status")
+						.with(admin(2))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"status":"RESOLVED","note":"Bulb replaced"}
+								"""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("RESOLVED"));
+
+		mockMvc.perform(patch("/api/issues/" + id + "/status")
+						.with(admin(2))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"status":"REJECTED","note":"Too late"}
+								"""))
+				.andExpect(status().isConflict());
 	}
 
 	@Test
@@ -141,7 +210,7 @@ class IssueApiTest {
 	}
 
 	@Test
-	void adminFiltersByTypeAndSpace() throws Exception {
+	void adminFiltersByTypeSpaceAndSearchQuery() throws Exception {
 		createIssue(1, "Lamp");
 		mockMvc.perform(post("/api/issues")
 						.with(student(2))
@@ -154,10 +223,17 @@ class IssueApiTest {
 		mockMvc.perform(get("/api/issues")
 						.with(admin(9))
 						.param("type", "INTERNET")
-						.param("spaceId", "8"))
+						.param("spaceId", "8")
+						.param("q", "LIBRARY"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.content.length()").value(1))
 				.andExpect(jsonPath("$.content[0].title").value("No wifi"));
+
+		mockMvc.perform(get("/api/issues")
+						.with(admin(9))
+						.param("sort", "title,asc"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content[0].title").value("Lamp"));
 	}
 
 	@Test

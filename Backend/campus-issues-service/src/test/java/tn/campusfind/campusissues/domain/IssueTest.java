@@ -38,8 +38,15 @@ class IssueTest {
 	@Test
 	void updateIsRejectedAfterTheIssueLeavesSubmitted() {
 		Issue issue = Issue.createIssue(1L, 2L, "Door", "Stuck", IssueType.OTHER);
-		issue.changeStatus(IssueStatus.IN_PROGRESS, 8L, null);
+		issue.changeStatus(IssueStatus.IN_PROGRESS, 8L, "Assigned");
 		assertThrows(ApiException.class, () -> issue.updateIssue("New", "Desc", IssueType.CLEANLINESS, 3L));
+	}
+
+	@Test
+	void changeStatusRequiresNonBlankNote() {
+		Issue issue = Issue.createIssue(1L, 2L, "Door", "Stuck", IssueType.OTHER);
+		assertThrows(ApiException.class, () -> issue.changeStatus(IssueStatus.IN_PROGRESS, 8L, "   "));
+		assertThrows(ApiException.class, () -> issue.changeStatus(IssueStatus.IN_PROGRESS, 8L, null));
 	}
 
 	@Test

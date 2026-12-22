@@ -18,7 +18,7 @@ public final class SecurityUtils {
 		try {
 			return Long.valueOf(subject);
 		} catch (NumberFormatException ex) {
-			throw new ApiException(HttpStatus.UNAUTHORIZED, "JWT subject must be a numeric user id");
+			throw new ApiException(HttpStatus.UNAUTHORIZED, "User identifier must be a numeric user id");
 		}
 	}
 
@@ -43,6 +43,9 @@ public final class SecurityUtils {
 		if (authentication instanceof JwtAuthenticationToken token && token.getToken().getSubject() != null) {
 			return token.getToken().getSubject();
 		}
-		throw new ApiException(HttpStatus.UNAUTHORIZED, "JWT subject is missing");
+		if (authentication.getPrincipal() instanceof String principal && !principal.isBlank()) {
+			return principal;
+		}
+		throw new ApiException(HttpStatus.UNAUTHORIZED, "Authenticated user subject is missing");
 	}
 }
