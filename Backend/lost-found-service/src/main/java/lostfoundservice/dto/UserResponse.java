@@ -6,5 +6,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 public record UserResponse(
         Long id,
         String firstName,
-        String lastName
+        String lastName,
+        String role,
+        String status
 ) {}
