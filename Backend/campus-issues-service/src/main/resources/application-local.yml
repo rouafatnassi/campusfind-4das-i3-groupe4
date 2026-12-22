@@ -1,0 +1,8 @@
+# Local development profile only (activate with --spring.profiles.active=local)
+# Enables X-Student-Id fallback when no Authorization Bearer token is provided.
+# Never activate this profile in production.
+app:
+  security:
+    demo-mode: true
+    demo-admin-ids:
+      - 2

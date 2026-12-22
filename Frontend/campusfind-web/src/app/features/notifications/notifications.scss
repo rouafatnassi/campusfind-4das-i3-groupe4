@@ -1,0 +1,42 @@
+/* =====================================================================
+   MS7 · Notifications : styles propres au service
+   Uniquement des variables du theme (var(--service), var(--bord)...).
+   La couleur de chaque notification est celle du service qui l'a envoyee (.ms2, .ms5...).
+   ===================================================================== */
+
+.notif { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: var(--rayon-s);
+         border: 1px solid transparent; position: relative; }
+.notif + .notif { margin-top: 4px; }
+.notif.non-lue { background: var(--service-clair); border-color: color-mix(in srgb, var(--service) 25%, transparent); }
+.notif.cliquable { cursor: pointer; }
+.notif.cliquable:hover { border-color: var(--bord-fort); }
+.notif .point { width: 10px; height: 10px; border-radius: 50%; background: var(--service); margin-top: 6px; flex-shrink: 0; }
+.notif:not(.non-lue) .point { background: transparent; border: 2px solid var(--service); }
+.notif-corps { flex: 1; min-width: 0; }
+.notif-titre { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.notif-titre b { color: var(--encre); }
+.notif-corps p { margin: 2px 0 0; color: var(--texte-2); overflow-wrap: anywhere; }
+.notif-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; font-size: 13px; color: var(--muet); }
+.notif-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.notif.compacte { padding: 10px 12px; }
+.notif.compacte p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Cloche de la barre du haut */
+.cloche { position: relative; }
+.cloche-bouton { position: relative; }
+.cloche-bouton.hors-ligne { opacity: .45; }
+.cloche-compteur { position: absolute; top: -2px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+                   background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center;
+                   border: 2px solid var(--surface); }
+.cloche-panneau { position: absolute; right: 0; top: calc(100% + 8px); width: min(400px, calc(100vw - 24px)); z-index: 40;
+                  background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon); box-shadow: var(--ombre-l); }
+.cloche-entete { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--bord); }
+.cloche-entete b { font-family: var(--police-titre); color: var(--encre); }
+.cloche-liste { max-height: 380px; overflow-y: auto; padding: 6px; }
+.cloche-pied { display: block; text-align: center; padding: 10px; border-top: 1px solid var(--bord); font-weight: 700; }
+.vide-petit { padding: 18px; text-align: center; color: var(--muet); }
+
+/* Page Notifications */
+.preferences { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 18px; margin: 10px 0 16px; }
+.indisponible { border-left: 4px solid var(--alerte); }
+.barre-filtres .espace { flex: 1; }

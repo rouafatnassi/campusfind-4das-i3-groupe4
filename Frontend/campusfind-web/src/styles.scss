@@ -1,0 +1,4 @@
+/* Theme commun a toute l'equipe : variables, composants, shell de l'application.
+   Ce fichier ne contient RIEN d'autre : chaque microservice garde ses styles dans
+   son dossier (src/app/features/<service>/<service>.scss), ce qui evite les conflits Git. */
+@use 'theme/campusfind-theme';

@@ -1,0 +1,79 @@
+{
+  "realm": "user-management",
+  "enabled": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [
+      { "name": "ADMIN", "description": "Administrateur CampusFind (CRUD User Management)" },
+      { "name": "STUDENT", "description": "Etudiant CampusFind" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "user-management-client",
+      "name": "User Management (Postman, PKCE)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["https://oauth.pstmn.io/v1/callback", "http://localhost:4200/*"],
+      "webOrigins": ["+"],
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    },
+    {
+      "clientId": "study-community-client",
+      "name": "Study Community -> User Management (OpenFeign)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "study-community-dev-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    },
+    {
+      "clientId": "room-reservation-client",
+      "name": "Room Reservation -> User Management (OpenFeign)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "room-reservation-dev-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    },
+    {
+      "clientId": "lost-found-client",
+      "name": "Lost & Found -> User Management (OpenFeign)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "lost-found-dev-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-study-community-client",
+      "enabled": true,
+      "serviceAccountClientId": "study-community-client",
+      "realmRoles": ["ADMIN"]
+    },
+    {
+      "username": "service-account-room-reservation-client",
+      "enabled": true,
+      "serviceAccountClientId": "room-reservation-client",
+      "realmRoles": ["ADMIN"]
+    },
+    {
+      "username": "service-account-lost-found-client",
+      "enabled": true,
+      "serviceAccountClientId": "lost-found-client",
+      "realmRoles": ["ADMIN"]
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "info": {
+    "_postman_id": "70d7763b-dc1e-451b-9fbe-ff93c2380442",
+    "name": "CampusFind API Gateway",
+    "description": "Smoke requests for implemented Room Reservation endpoints through the API Gateway.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Room Reservation",
+      "item": [
+        {
+          "name": "List study spaces",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gatewayUrl}}/api/study-spaces",
+              "host": ["{{gatewayUrl}}"],
+              "path": ["api", "study-spaces"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Gateway returns study spaces', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List reservations",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gatewayUrl}}/api/reservations",
+              "host": ["{{gatewayUrl}}"],
+              "path": ["api", "reservations"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Gateway returns reservations', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Room Reservation OpenAPI document",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gatewayUrl}}/room-reservation/v3/api-docs",
+              "host": ["{{gatewayUrl}}"],
+              "path": ["room-reservation", "v3", "api-docs"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Gateway returns the OpenAPI document', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.response.to.have.jsonBody();",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "gatewayUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    }
+  ]
+}
