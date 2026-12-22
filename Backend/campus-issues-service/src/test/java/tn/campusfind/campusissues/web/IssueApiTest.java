@@ -9,19 +9,24 @@ import org.junit.jupiter.api.Test;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.KeyFactory;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.NoSuchAlgorithmException;
 import java.security.interfaces.RSAPrivateKey;
-import java.security.spec.PKCS8EncodedKeySpec;
-import java.util.Base64;
+import java.security.interfaces.RSAPublicKey;
 import java.util.Date;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -37,7 +42,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+@Import(IssueApiTest.TestJwtConfig.class)
 class IssueApiTest {
+
+	private static final KeyPair TEST_KEY_PAIR = generateRsaKeyPair();
+
+	@TestConfiguration
+	static class TestJwtConfig {
+		@Bean
+		JwtDecoder jwtDecoder() {
+			return NimbusJwtDecoder.withPublicKey((RSAPublicKey) TEST_KEY_PAIR.getPublic()).build();
+		}
+	}
 
 	@Autowired
 	private MockMvc mockMvc;
@@ -319,15 +335,7 @@ class IssueApiTest {
 	}
 
 	private static String signedToken(String subject, String role) throws Exception {
-		String pem = new String(
-				IssueApiTest.class.getResourceAsStream("/keys/ms1-private.pem").readAllBytes(),
-				StandardCharsets.UTF_8)
-				.replace("-----BEGIN PRIVATE KEY-----", "")
-				.replace("-----END PRIVATE KEY-----", "")
-				.replaceAll("\\s", "");
-		byte[] der = Base64.getDecoder().decode(pem);
-		RSAPrivateKey key = (RSAPrivateKey) KeyFactory.getInstance("RSA")
-				.generatePrivate(new PKCS8EncodedKeySpec(der));
+		RSAPrivateKey key = (RSAPrivateKey) TEST_KEY_PAIR.getPrivate();
 		Date now = new Date();
 		JWTClaimsSet claims = new JWTClaimsSet.Builder()
 				.subject(subject)
@@ -338,5 +346,15 @@ class IssueApiTest {
 		SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.RS256), claims);
 		jwt.sign(new RSASSASigner(key));
 		return jwt.serialize();
+	}
+
+	private static KeyPair generateRsaKeyPair() {
+		try {
+			KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+			generator.initialize(2048);
+			return generator.generateKeyPair();
+		} catch (NoSuchAlgorithmException ex) {
+			throw new IllegalStateException("RSA algorithm not available", ex);
+		}
 	}
 }
