@@ -29,7 +29,7 @@ public class SecurityConfig {
 				.csrf(ServerHttpSecurity.CsrfSpec::disable)
 				.authorizeExchange(ex -> ex
 						.pathMatchers(HttpMethod.OPTIONS).permitAll()
-						.pathMatchers("/actuator/health/**", "/actuator/info").permitAll()
+						.pathMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus").permitAll()  // Prometheus lit les metriques sans jeton
 						.pathMatchers("/actuator/**").hasRole("ADMIN")
 						.pathMatchers("/swagger-ui.html", "/swagger-ui/**", "/webjars/**",
 								"/v3/api-docs/**", "/*/v3/api-docs/**").permitAll()
