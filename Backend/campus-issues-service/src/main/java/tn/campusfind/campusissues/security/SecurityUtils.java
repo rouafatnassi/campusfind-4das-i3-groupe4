@@ -5,8 +5,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 public final class SecurityUtils {
 
@@ -37,14 +35,11 @@ public final class SecurityUtils {
 		if (authentication == null || !authentication.isAuthenticated()) {
 			throw new ApiException(HttpStatus.UNAUTHORIZED, "Authentication required");
 		}
-		if (authentication.getPrincipal() instanceof Jwt jwt && jwt.getSubject() != null) {
-			return jwt.getSubject();
+		if (JwtRoleConverter.PROFILE_UNAVAILABLE.equals(authentication.getName())) {
+			throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "User Management is unavailable");
 		}
-		if (authentication instanceof JwtAuthenticationToken token && token.getToken().getSubject() != null) {
-			return token.getToken().getSubject();
-		}
-		if (authentication.getPrincipal() instanceof String principal && !principal.isBlank()) {
-			return principal;
+		if (authentication.getName() != null && !authentication.getName().isBlank()) {
+			return authentication.getName();
 		}
 		throw new ApiException(HttpStatus.UNAUTHORIZED, "Authenticated user subject is missing");
 	}

@@ -1,5 +1,7 @@
 package tn.campusfind.campusissues.config;
 
+import org.springframework.beans.factory.annotation.Value;
+import tn.campusfind.campusissues.security.UserIdResolver;
 import tn.campusfind.campusissues.security.DemoStudentAuthFilter;
 import tn.campusfind.campusissues.security.JwtRoleConverter;
 import jakarta.servlet.http.HttpServletResponse;
@@ -28,7 +30,9 @@ public class SecurityConfig {
 	private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
 
 	@Bean
-	public SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityProperties securityProperties) throws Exception {
+	public SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityProperties securityProperties,
+			@Value("${app.user-service.url:http://localhost:8081}") String userServiceUrl) throws Exception {
+		UserIdResolver userIds = new UserIdResolver(userServiceUrl);
 		if (securityProperties.demoMode()) {
 			log.warn("DEMO AUTH MODE IS ENABLED (app.security.demo-mode=true). "
 					+ "Requests without Authorization header may authenticate via X-Student-Id. "
@@ -54,7 +58,7 @@ public class SecurityConfig {
 						.requestMatchers("/api/issues/**").hasAnyRole("STUDENT", "ADMIN")
 						.anyRequest().authenticated())
 				.oauth2ResourceServer(oauth2 -> oauth2
-						.jwt(jwt -> jwt.jwtAuthenticationConverter(new JwtRoleConverter()))
+						.jwt(jwt -> jwt.jwtAuthenticationConverter(new JwtRoleConverter(userIds::resolve)))
 						.authenticationEntryPoint((request, response, ex) ->
 								write(response, 401, "Authentication required"))
 						.accessDeniedHandler((request, response, ex) ->
