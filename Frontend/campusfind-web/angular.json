@@ -16,6 +16,13 @@
             "index": "src/index.html",
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "silent-check-sso.html",
+                "input": "src/assets",
+                "output": "assets"
+              }
+            ],
             "styles": [
               "node_modules/@fontsource/atkinson-hyperlegible/400.css",
               "node_modules/@fontsource/atkinson-hyperlegible/400-italic.css",

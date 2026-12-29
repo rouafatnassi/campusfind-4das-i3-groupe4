@@ -55,11 +55,14 @@ export class ClocheNotifications {
 
   constructor() {
     this.rafraichir();
-    const minuterie = setInterval(() => this.rafraichir(), 15000);
+    const minuterie = setInterval(() => {
+      if (this.api.disponible()) this.rafraichir();
+    }, 15000);
     inject(DestroyRef).onDestroy(() => clearInterval(minuterie));
   }
 
   private rafraichir() {
+    const etaitIndisponible = !this.api.disponible();
     this.api.rafraichirCompteur().subscribe({
       next: ({ count }) => {
         // Une notification vient d'arriver (evenement RabbitMQ traite par MS7)
@@ -69,6 +72,7 @@ export class ClocheNotifications {
           if (this.ouvert()) this.chargerListe();
         }
         this.precedent = count;
+        if (etaitIndisponible && this.ouvert()) this.chargerListe();
       },
       error: () => {}
     });
@@ -80,7 +84,10 @@ export class ClocheNotifications {
 
   basculer() {
     this.ouvert.update(o => !o);
-    if (this.ouvert()) this.chargerListe();
+    if (this.ouvert()) {
+      if (this.api.disponible()) this.chargerListe();
+      else this.rafraichir();
+    }
   }
 
   ouvrir(n: Notification) {
