@@ -160,6 +160,9 @@ public class Issue {
 		if (newStatus == null || newStatus == IssueStatus.SUBMITTED) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "Target status must be IN_PROGRESS, RESOLVED, or REJECTED");
 		}
+		if (note == null || note.isBlank()) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "A note is required when changing issue status");
+		}
 		if (this.status == newStatus) {
 			throw new ApiException(HttpStatus.CONFLICT, "Issue is already in status " + newStatus);
 		}
@@ -168,7 +171,7 @@ public class Issue {
 		}
 		IssueStatus previous = this.status;
 		this.status = newStatus;
-		String cleanNote = (note == null || note.isBlank()) ? null : note.trim();
+		String cleanNote = note.trim();
 		IssueHistory entry = IssueHistory.recordChange(this, previous, newStatus, changedBy, cleanNote);
 		this.history.add(entry);
 		return entry;

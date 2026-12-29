@@ -9,19 +9,24 @@ import org.junit.jupiter.api.Test;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.KeyFactory;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.NoSuchAlgorithmException;
 import java.security.interfaces.RSAPrivateKey;
-import java.security.spec.PKCS8EncodedKeySpec;
-import java.util.Base64;
+import java.security.interfaces.RSAPublicKey;
 import java.util.Date;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -37,13 +42,40 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+@Import(IssueApiTest.TestJwtConfig.class)
 class IssueApiTest {
+
+	private static final KeyPair TEST_KEY_PAIR = generateRsaKeyPair();
+
+	@TestConfiguration
+	static class TestJwtConfig {
+		@Bean
+		JwtDecoder jwtDecoder() {
+			return NimbusJwtDecoder.withPublicKey((RSAPublicKey) TEST_KEY_PAIR.getPublic()).build();
+		}
+	}
 
 	@Autowired
 	private MockMvc mockMvc;
 
 	@MockitoBean
 	private RabbitTemplate rabbitTemplate;
+
+	@Test
+	void meReturnsAuthenticatedUserRoleAndDemoModeFalse() throws Exception {
+		mockMvc.perform(get("/api/issues/me").with(student(1)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.userId").value(1))
+				.andExpect(jsonPath("$.role").value("STUDENT"))
+				.andExpect(jsonPath("$.isAdmin").value(false))
+				.andExpect(jsonPath("$.demoMode").value(false));
+
+		mockMvc.perform(get("/api/issues/me").with(admin(2)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.userId").value(2))
+				.andExpect(jsonPath("$.role").value("ADMIN"))
+				.andExpect(jsonPath("$.isAdmin").value(true));
+	}
 
 	@Test
 	void studentCreatesListsAndCannotSeeAnotherStudentsReport() throws Exception {
@@ -68,8 +100,19 @@ class IssueApiTest {
 	}
 
 	@Test
-	void missingTokenIsRejected() throws Exception {
+	void missingTokenAndDemoHeaderRejectedWhenDemoModeDisabled() throws Exception {
 		mockMvc.perform(get("/api/issues"))
+				.andExpect(status().isUnauthorized());
+
+		mockMvc.perform(get("/api/issues").header("X-Student-Id", "1"))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void invalidBearerTokenIsRejectedEvenWithStudentHeader() throws Exception {
+		mockMvc.perform(get("/api/issues")
+						.header("Authorization", "Bearer invalid.jwt.token")
+						.header("X-Student-Id", "2"))
 				.andExpect(status().isUnauthorized());
 	}
 
@@ -83,10 +126,52 @@ class IssueApiTest {
 	}
 
 	@Test
-	void otherStudentCannotOpenTheReport() throws Exception {
+	void otherStudentCannotOpenUpdateOrDeleteReport() throws Exception {
 		String id = createIssue(1, "Mine");
+
 		mockMvc.perform(get("/api/issues/" + id).with(student(2)))
 				.andExpect(status().isNotFound());
+
+		mockMvc.perform(put("/api/issues/" + id)
+						.with(student(2))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"title":"Hijacked"}
+								"""))
+				.andExpect(status().isNotFound());
+
+		mockMvc.perform(delete("/api/issues/" + id).with(student(2)))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void statusChangeRequiresNonBlankNoteAndFollowsTransitions() throws Exception {
+		String id = createIssue(1, "Projector");
+
+		mockMvc.perform(patch("/api/issues/" + id + "/status")
+						.with(admin(2))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"status":"IN_PROGRESS","note":"   "}
+								"""))
+				.andExpect(status().isBadRequest());
+
+		mockMvc.perform(patch("/api/issues/" + id + "/status")
+						.with(admin(2))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"status":"RESOLVED","note":"Bulb replaced"}
+								"""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("RESOLVED"));
+
+		mockMvc.perform(patch("/api/issues/" + id + "/status")
+						.with(admin(2))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"status":"REJECTED","note":"Too late"}
+								"""))
+				.andExpect(status().isConflict());
 	}
 
 	@Test
@@ -141,7 +226,7 @@ class IssueApiTest {
 	}
 
 	@Test
-	void adminFiltersByTypeAndSpace() throws Exception {
+	void adminFiltersByTypeSpaceAndSearchQuery() throws Exception {
 		createIssue(1, "Lamp");
 		mockMvc.perform(post("/api/issues")
 						.with(student(2))
@@ -154,10 +239,17 @@ class IssueApiTest {
 		mockMvc.perform(get("/api/issues")
 						.with(admin(9))
 						.param("type", "INTERNET")
-						.param("spaceId", "8"))
+						.param("spaceId", "8")
+						.param("q", "LIBRARY"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.content.length()").value(1))
 				.andExpect(jsonPath("$.content[0].title").value("No wifi"));
+
+		mockMvc.perform(get("/api/issues")
+						.with(admin(9))
+						.param("sort", "title,asc"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content[0].title").value("Lamp"));
 	}
 
 	@Test
@@ -243,15 +335,7 @@ class IssueApiTest {
 	}
 
 	private static String signedToken(String subject, String role) throws Exception {
-		String pem = new String(
-				IssueApiTest.class.getResourceAsStream("/keys/ms1-private.pem").readAllBytes(),
-				StandardCharsets.UTF_8)
-				.replace("-----BEGIN PRIVATE KEY-----", "")
-				.replace("-----END PRIVATE KEY-----", "")
-				.replaceAll("\\s", "");
-		byte[] der = Base64.getDecoder().decode(pem);
-		RSAPrivateKey key = (RSAPrivateKey) KeyFactory.getInstance("RSA")
-				.generatePrivate(new PKCS8EncodedKeySpec(der));
+		RSAPrivateKey key = (RSAPrivateKey) TEST_KEY_PAIR.getPrivate();
 		Date now = new Date();
 		JWTClaimsSet claims = new JWTClaimsSet.Builder()
 				.subject(subject)
@@ -262,5 +346,15 @@ class IssueApiTest {
 		SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.RS256), claims);
 		jwt.sign(new RSASSASigner(key));
 		return jwt.serialize();
+	}
+
+	private static KeyPair generateRsaKeyPair() {
+		try {
+			KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+			generator.initialize(2048);
+			return generator.generateKeyPair();
+		} catch (NoSuchAlgorithmException ex) {
+			throw new IllegalStateException("RSA algorithm not available", ex);
+		}
 	}
 }

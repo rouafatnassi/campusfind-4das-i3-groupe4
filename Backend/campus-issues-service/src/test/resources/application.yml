@@ -9,6 +9,11 @@ spring:
       ddl-auto: create-drop
   rabbitmq:
     connection-timeout: 1s
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          public-key-location: classpath:keys/ms1-public.pem
   cloud:
     config:
       enabled: false

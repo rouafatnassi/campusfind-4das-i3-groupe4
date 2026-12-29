@@ -21,6 +21,8 @@ const TYPE_PAR_EVENEMENT = {
   ReservationConfirmed: TypeNotification.RESERVATION,
   ReservationCancelled: TypeNotification.RESERVATION,
   ObjetRetrouve: TypeNotification.OBJET_RETROUVE,
+  AnnoncePerdueCreee: TypeNotification.OBJET_RETROUVE,
+  AnnonceTrouveeCreee: TypeNotification.OBJET_RETROUVE,
   AccountCreated: TypeNotification.BIENVENUE,
   PostCommented: TypeNotification.COMMENTAIRE_RECU,
   IssueStatusChanged: TypeNotification.SIGNALEMENT
@@ -42,6 +44,8 @@ const TITRES = {
   ReservationConfirmed: 'Réservation de salle confirmée',
   ReservationCancelled: 'Réservation de salle annulée',
   ObjetRetrouve: 'Votre objet a peut-être été retrouvé',
+  AnnoncePerdueCreee: 'Nouvel objet perdu déclaré',
+  AnnonceTrouveeCreee: 'Nouvel objet trouvé déclaré',
   AccountCreated: 'Bienvenue sur CampusFind',
   PostCommented: 'Nouveau commentaire sur votre publication',
   IssueStatusChanged: 'Votre signalement a évolué'

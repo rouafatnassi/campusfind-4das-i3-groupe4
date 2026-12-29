@@ -29,3 +29,12 @@
 # OS
 .DS_Store
 Thumbs.db
+# Private keys and certificates
+*.key
+*.p12
+*.jks
+*.keystore
+
+# Private PEM keys (keep public PEM keys)
+**/*private*.pem
+**/*secret*.pem
