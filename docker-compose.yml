@@ -92,6 +92,8 @@ services:
     environment:
       - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      # Keycloak tourne sur le PC : la Gateway y lit les cles qui verifient les jetons
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://host.docker.internal:8180/realms/user-management/protocol/openid-connect/certs
 
   # ------------------------------------------------------------ MS5 Study Community
   study-community-service:
