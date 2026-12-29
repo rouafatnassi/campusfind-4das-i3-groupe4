@@ -1,25 +1,10 @@
 {
   "realm": "user-management",
   "enabled": true,
-  "registrationAllowed": true,
   "sslRequired": "none",
   "accessTokenLifespan": 900,
   "roles": {
     "realm": [
-<<<<<<< HEAD
-      { "name": "ADMIN", "description": "Administrateur CampusFind (CRUD User Management)" },
-      { "name": "STUDENT", "description": "Etudiant CampusFind" },
-      {
-        "name": "default-roles-user-management",
-        "description": "${role_default-roles}",
-        "composite": true,
-        "composites": {
-          "realm": ["offline_access", "uma_authorization", "STUDENT"],
-          "client": {
-            "account": ["manage-account", "view-profile"]
-          }
-        }
-=======
       {
         "name": "ADMIN",
         "description": "Administrateur CampusFind (CRUD User Management)"
@@ -27,7 +12,6 @@
       {
         "name": "STUDENT",
         "description": "Etudiant CampusFind"
->>>>>>> origin/main
       }
     ]
   },
@@ -40,13 +24,6 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": false,
-<<<<<<< HEAD
-      "redirectUris": ["http://localhost:4200/*"],
-      "webOrigins": ["http://localhost:4200"],
-      "attributes": {
-        "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:4200/*"
-=======
       "redirectUris": [
         "https://oauth.pstmn.io/v1/callback",
         "http://localhost:4200/*"
@@ -58,7 +35,6 @@
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://localhost:4200/*##http://localhost:4200"
->>>>>>> origin/main
       }
     },
     {
