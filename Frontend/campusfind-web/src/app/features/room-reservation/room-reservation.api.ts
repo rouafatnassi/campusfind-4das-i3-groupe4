@@ -43,12 +43,9 @@ export class RoomReservationApi {
     return this.session.id() || null;
   }
 
-  /** Secours si aucune session (normalement impossible : /app est protege par connecteGuard). */
-  definirIdEtudiant(id: string | number): boolean {
-    const n = Number(String(id).trim());
-    if (!Number.isSafeInteger(n) || n <= 0) return false;
-    this.session.connecter({ id: String(n), nom: `Étudiant n°${n}` });
-    return true;
+  /** L'identite vient uniquement de Keycloak : plus de saisie manuelle. */
+  definirIdEtudiant(_id: string | number): boolean {
+    return false;
   }
 
   // ---------- Erreurs ----------
