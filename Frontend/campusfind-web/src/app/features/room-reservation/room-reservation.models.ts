@@ -30,6 +30,11 @@ export interface StudySpace {
   equipments: Equipment[];
 }
 
+/** StudySpaceRequest (administration des salles) */
+export interface StudySpaceRequest extends Omit<StudySpace, 'id' | 'equipments'> {
+  equipmentIds: number[];
+}
+
 /** ReservationRequest */
 export interface ReservationRequest {
   studentId: string;

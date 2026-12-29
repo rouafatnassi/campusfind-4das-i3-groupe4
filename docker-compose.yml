@@ -1,0 +1,206 @@
+# =====================================================================
+# CampusFind : application multi-conteneurs (atelier docker-compose)
+# Perimetre : Study Community (MS5) + Eureka + Config Server + API Gateway
+#             + Notification Service + Frontend, et leurs outils.
+# Les autres microservices (MS1, MS2, MS3, MS6) sont dockerises par leurs
+# proprietaires ; ils peuvent tourner en local et s'enregistrer dans cet Eureka.
+#
+#   Avant  : generer les jar (mvnw clean install -DskipTests), voir le guide
+#   Lancer : docker compose up -d --build
+#   Arreter: docker compose down
+#   Publier: docker compose build   puis   docker compose push
+#
+# Nom des images : ${DOCKER_USER}/campusfind-<service>:1.0  (DOCKER_USER lu dans .env)
+# Dans le reseau Docker, un service en appelle un autre par son NOM de service
+# (eureka-server, postgres, rabbitmq...) et non plus par localhost.
+# =====================================================================
+
+services:
+
+  # ------------------------------------------------------------ Outils
+  postgres:
+    image: postgres:17
+    container_name: cf-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: campusfind_community
+      POSTGRES_USER: community_app
+      POSTGRES_PASSWORD: community_app
+    ports:
+      - "5434:5432"          # 5434 cote PC : 5433 est deja pris par votre PostgreSQL local
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro   # cree reservation_db et lost_found_db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U community_app -d campusfind_community"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: cf-rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"        # interface web : http://localhost:15672 (guest / guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+
+  mongo:
+    image: mongo:8
+    container_name: cf-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  # ------------------------------------------------------------ Spring Cloud
+  eureka-server:
+    build: ./Backend/eureka-server
+    image: ${DOCKER_USER}/campusfind-eureka-server:1.0
+    container_name: cf-eureka
+    restart: unless-stopped
+    ports:
+      - "8761:8761"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+
+  config-server:
+    build: ./Backend/config-server
+    image: ${DOCKER_USER}/campusfind-config-server:1.0
+    container_name: cf-config
+    restart: unless-stopped
+    ports:
+      - "8888:8888"
+    depends_on:
+      - eureka-server
+
+  api-gateway:
+    build: ./Backend/api-gateway
+    image: ${DOCKER_USER}/campusfind-api-gateway:1.0
+    container_name: cf-gateway
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    depends_on:
+      - eureka-server
+    environment:
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      # Keycloak tourne sur le PC : la Gateway y lit les cles qui verifient les jetons
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://host.docker.internal:8180/realms/user-management/protocol/openid-connect/certs
+
+  # ------------------------------------------------------------ MS5 Study Community
+  study-community-service:
+    build: ./Backend/study-community-service
+    image: ${DOCKER_USER}/campusfind-study-community:1.0
+    container_name: cf-study-community
+    restart: unless-stopped
+    ports:
+      - "8085:8085"
+    depends_on:
+      postgres:
+        condition: service_healthy     # attend que PostgreSQL reponde
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    environment:
+      - COMMUNITY_DB_URL=jdbc:postgresql://postgres:5432/campusfind_community
+      - COMMUNITY_DB_USER=community_app
+      - COMMUNITY_DB_PASSWORD=community_app
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      # Keycloak tourne sur le PC (docker-compose.infra.yml) : host.docker.internal = votre PC
+      - KEYCLOAK_TOKEN_URI=http://host.docker.internal:8180/realms/user-management/protocol/openid-connect/token
+
+  # ------------------------------------------------------------ MS7 Notification
+  notification-service:
+    build: ./Backend/notification-messaging-service
+    image: ${DOCKER_USER}/campusfind-notification:1.0
+    container_name: cf-notification
+    restart: unless-stopped
+    ports:
+      - "8087:8087"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mongo:
+        condition: service_started
+      eureka-server:
+        condition: service_started
+    environment:
+      - MONGO_URL=mongodb://mongo:27017/notifications_db
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672
+      - EUREKA_HOST=eureka-server
+      - INSTANCE_HOST=notification-service     # nom joint par la Gateway (lb://notification-service)
+
+  # ------------------------------------------------------------
+  # MS3 Lost & Found
+  lost-found-service:
+    build: ./Backend/lost-found-service
+    image: ${DOCKER_USER}/campusfind-lost-found:1.0
+    container_name: cf-lost-found
+    restart: unless-stopped
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/lost_found_db
+      - SPRING_DATASOURCE_USERNAME=community_app
+      - SPRING_DATASOURCE_PASSWORD=community_app
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - SPRING_RABBITMQ_HOST=rabbitmq
+
+  # ------------------------------------------------------------
+  # MS2 Room Reservation
+  room-reservation-service:
+    build: ./Backend/room-reservation-service
+    image: ${DOCKER_USER}/campusfind-room-reservation:1.0
+    container_name: cf-room-reservation
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/reservation_db
+      - SPRING_DATASOURCE_USERNAME=community_app
+      - SPRING_DATASOURCE_PASSWORD=community_app
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - CONFIG_SERVER_URI=http://config-server:8888
+      - RABBITMQ_HOST=rabbitmq
+      # Keycloak tourne sur le PC (docker-compose.infra.yml)
+      - KEYCLOAK_TOKEN_URI=http://host.docker.internal:8180/realms/user-management/protocol/openid-connect/token
+      - KEYCLOAK_CLIENT_SECRET=${ROOM_KEYCLOAK_SECRET:-}
+
+  # ------------------------------------------------------------ Frontend
+  frontend:
+    build: ./Frontend/campusfind-web
+    image: ${DOCKER_USER}/campusfind-web:1.0
+    container_name: cf-frontend
+    restart: unless-stopped
+    ports:
+      - "4200:80"            # http://localhost:4200
+    depends_on:
+      - api-gateway
+
+volumes:
+  pg-data:
+  mongo-data:

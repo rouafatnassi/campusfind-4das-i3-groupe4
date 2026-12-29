@@ -44,3 +44,9 @@ Importez `postman/CampusFind API Gateway.postman_collection.json` et mettez la v
 ```powershell
 .\mvnw.cmd test
 ```
+
+## Sécurité (Keycloak)
+
+La Gateway exige un jeton Bearer du realm `user-management` sur les routes `/api/**` et le transmet aux microservices. `/api/users/**` est réservé à `ADMIN`, sauf `/api/users/me`. Restent publics : health, info, Swagger et les photos `/uploads/annonces/**`. `/actuator/gateway/routes` demande le rôle `ADMIN`.
+
+Keycloak doit tourner sur le port 8180. Dans Postman, ajoutez un jeton Bearer aux requêtes.
