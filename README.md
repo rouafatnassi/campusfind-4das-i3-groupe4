@@ -34,6 +34,15 @@ CampusFind se compose de six microservices métier Spring Boot et d'un microserv
 | Docker Compose | Démarrage de l'environnement |
 | Frontend | Interface Web de l'application |
 
+Le Student Expression Service s'enregistre dans Eureka sous le nom
+`expression-service`. Après la création d'un commentaire, il publie l'événement
+`PostCommented` dans l'exchange topic `campusfind.notifications`, lié à la file
+durable `notifications.queue` avec la clé `PostCommented`. Les identifiants
+destinataires sont temporairement convertis depuis les IDs numériques actuels ;
+ils devront correspondre aux `sub` Keycloak avant la mise en production.
+RabbitMQ se lance avec le Compose d'Expression Service; le consommateur Node.js
+de Notification doit s'abonner au même exchange, à la même file et à la même clé.
+
 ### Microservices métier
 
 1. Room Reservation Service

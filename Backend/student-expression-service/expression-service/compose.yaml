@@ -1,0 +1,18 @@
+services:
+  expression-service:
+    build: .
+    environment:
+      SERVER_PORT: 8084
+      DB_URL: jdbc:postgresql://host.docker.internal:5433/campusfind_expression
+      DB_USERNAME: expression_app
+      DB_PASSWORD: expression_dev
+      JPA_DDL_AUTO: update
+      EUREKA_URL: ${EUREKA_URL:-http://host.docker.internal:8761/eureka/}
+      KEYCLOAK_TOKEN_URI: ${KEYCLOAK_TOKEN_URI:-http://host.docker.internal:8180/realms/user-management/protocol/openid-connect/token}
+      USER_MANAGEMENT_CLIENT_ID: ${USER_MANAGEMENT_CLIENT_ID:-expression-service}
+      USER_MANAGEMENT_CLIENT_SECRET: ${USER_MANAGEMENT_CLIENT_SECRET:?Set USER_MANAGEMENT_CLIENT_SECRET in .env}
+      RABBITMQ_HOST: ${RABBITMQ_HOST:-host.docker.internal}
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:?Set RABBITMQ_USERNAME in .env}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+    ports:
+      - "${API_PORT:-8084}:8084"
