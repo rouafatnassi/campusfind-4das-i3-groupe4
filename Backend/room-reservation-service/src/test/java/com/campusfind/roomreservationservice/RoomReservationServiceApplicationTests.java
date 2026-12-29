@@ -133,10 +133,25 @@ class RoomReservationServiceApplicationTests {
                 .andExpect(jsonPath("$.servers[0].url").value("/"))
                 .andExpect(jsonPath("$.paths['/api/reservations']").exists())
                 .andExpect(jsonPath("$.paths['/api/study-spaces']").exists())
-                .andExpect(jsonPath("$.paths['/api/equipments']").exists());
+                .andExpect(jsonPath("$.paths['/api/equipments']").exists())
+                .andExpect(jsonPath("$.components.securitySchemes['bearer-jwt'].scheme").value("bearer"))
+                .andExpect(jsonPath("$.security[0]['bearer-jwt']").exists())
+                .andExpect(jsonPath("$.paths['/api/reservations'].post.responses['201']").exists())
+                .andExpect(jsonPath("$.paths['/api/reservations'].post.responses['401']").exists())
+                .andExpect(jsonPath("$.paths['/api/reservations'].post.responses['409']").exists());
 
         mockMvc.perform(get("/swagger-ui/index.html"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void returnsProblemDetailsWhenValidationFails() throws Exception {
+        mockMvc.perform(post("/api/equipments")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400));
     }
 
     @Test
