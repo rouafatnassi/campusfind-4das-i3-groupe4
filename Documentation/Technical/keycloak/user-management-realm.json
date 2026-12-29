@@ -5,8 +5,14 @@
   "accessTokenLifespan": 900,
   "roles": {
     "realm": [
-      { "name": "ADMIN", "description": "Administrateur CampusFind (CRUD User Management)" },
-      { "name": "STUDENT", "description": "Etudiant CampusFind" }
+      {
+        "name": "ADMIN",
+        "description": "Administrateur CampusFind (CRUD User Management)"
+      },
+      {
+        "name": "STUDENT",
+        "description": "Etudiant CampusFind"
+      }
     ]
   },
   "clients": [
@@ -16,11 +22,20 @@
       "enabled": true,
       "publicClient": true,
       "standardFlowEnabled": true,
-      "directAccessGrantsEnabled": false,
+      "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": false,
-      "redirectUris": ["https://oauth.pstmn.io/v1/callback", "http://localhost:4200/*"],
-      "webOrigins": ["+"],
-      "attributes": { "pkce.code.challenge.method": "S256" }
+      "redirectUris": [
+        "https://oauth.pstmn.io/v1/callback",
+        "http://localhost:4200/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200",
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*##http://localhost:4200"
+      }
     },
     {
       "clientId": "study-community-client",
@@ -61,19 +76,117 @@
       "username": "service-account-study-community-client",
       "enabled": true,
       "serviceAccountClientId": "study-community-client",
-      "realmRoles": ["ADMIN"]
+      "realmRoles": [
+        "ADMIN"
+      ]
     },
     {
       "username": "service-account-room-reservation-client",
       "enabled": true,
       "serviceAccountClientId": "room-reservation-client",
-      "realmRoles": ["ADMIN"]
+      "realmRoles": [
+        "ADMIN"
+      ]
     },
     {
       "username": "service-account-lost-found-client",
       "enabled": true,
       "serviceAccountClientId": "lost-found-client",
-      "realmRoles": ["ADMIN"]
+      "realmRoles": [
+        "ADMIN"
+      ]
+    },
+    {
+      "username": "roua.fatnassi",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Roua",
+      "lastName": "Fatnassi",
+      "email": "roua.fatnassi@esprit.tn",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Campus2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "STUDENT"
+      ],
+      "id": "0f1c5a10-0000-4000-8000-000000000001"
+    },
+    {
+      "username": "amine.benali",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Amine",
+      "lastName": "Ben Ali",
+      "email": "amine.benali@esprit.tn",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Campus2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "STUDENT"
+      ],
+      "id": "0f1c5a10-0000-4000-8000-000000000002"
+    },
+    {
+      "username": "sarra.trabelsi",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Sarra",
+      "lastName": "Trabelsi",
+      "email": "sarra.trabelsi@esprit.tn",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Campus2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "STUDENT"
+      ],
+      "id": "0f1c5a10-0000-4000-8000-000000000003"
+    },
+    {
+      "username": "admin.campus",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "CampusFind",
+      "email": "admin.campus@esprit.tn",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Campus2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ADMIN"
+      ],
+      "id": "0f1c5a10-0000-4000-8000-000000000009"
     }
-  ]
+  ],
+  "registrationAllowed": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "defaultRole": {
+    "name": "default-roles-user-management",
+    "description": "Roles par defaut (STUDENT pour tout nouvel inscrit)",
+    "composite": true,
+    "composites": {
+      "realm": [
+        "offline_access",
+        "uma_authorization",
+        "STUDENT"
+      ]
+    }
+  }
 }

@@ -1,23 +1,23 @@
 # =====================================================================
 # CampusFind : application multi-conteneurs (atelier docker-compose)
-# Perimetre : Study Community (MS5) + Eureka + Config Server + API Gateway
-#             + Notification Service + Frontend, et leurs outils.
-# Les autres microservices (MS1, MS2, MS3, MS6) sont dockerises par leurs
-# proprietaires ; ils peuvent tourner en local et s'enregistrer dans cet Eureka.
+# "docker compose up" lance TOUT : bases, RabbitMQ, Keycloak, Eureka, Config Server,
+# API Gateway, les microservices et le frontend.
 #
-#   Avant  : generer les jar (mvnw clean install -DskipTests), voir le guide
+#   Avant  : generer les jar Spring (mvnw clean install -DskipTests), voir le guide
 #   Lancer : docker compose up -d --build
-#   Arreter: docker compose down
+#   Arreter: docker compose down          (donnees gardees)   |   down -v (donnees effacees)
 #   Publier: docker compose build   puis   docker compose push
 #
-# Nom des images : ${DOCKER_USER}/campusfind-<service>:1.0  (DOCKER_USER lu dans .env)
-# Dans le reseau Docker, un service en appelle un autre par son NOM de service
-# (eureka-server, postgres, rabbitmq...) et non plus par localhost.
+# Images : ${DOCKER_USER}/campusfind-<service>:1.0  (DOCKER_USER lu dans .env)
+# Reseau : tous les conteneurs sont dans le reseau par defaut du projet ; un service en
+#          appelle un autre par son NOM de service (eureka-server, postgres, keycloak...).
+# Keycloak : le navigateur l'appelle sur http://localhost:8180 ; les conteneurs sur
+#          http://keycloak:8180. KC_HOSTNAME garantit le meme emetteur (iss) dans tous les jetons.
 # =====================================================================
 
 services:
 
-  # ------------------------------------------------------------ Outils
+  # ============================================================ Bases et outils
   postgres:
     image: postgres:17
     container_name: cf-postgres
@@ -27,15 +27,34 @@ services:
       POSTGRES_USER: community_app
       POSTGRES_PASSWORD: community_app
     ports:
-      - "5434:5432"          # 5434 cote PC : 5433 est deja pris par votre PostgreSQL local
+      - "5434:5432"          # 5434 cote PC : 5433 est deja pris par le PostgreSQL local
     volumes:
       - pg-data:/var/lib/postgresql/data
-      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro   # cree reservation_db et lost_found_db
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro   # cree reservation_db, lost_found_db, issues_db
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U community_app -d campusfind_community"]
       interval: 5s
       timeout: 5s
       retries: 20
+
+  mysql:
+    image: mysql:8.4
+    container_name: cf-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: usermanagement
+      MYSQL_USER: usermanagement
+      MYSQL_PASSWORD: usermanagement_dev
+      MYSQL_ROOT_PASSWORD: root_dev_only
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot_dev_only"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
 
   rabbitmq:
     image: rabbitmq:4-management
@@ -59,7 +78,22 @@ services:
     volumes:
       - mongo-data:/data/db
 
-  # ------------------------------------------------------------ Spring Cloud
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    container_name: cf-keycloak
+    restart: unless-stopped
+    command: start-dev --http-port=8180 --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    ports:
+      - "8180:8180"          # console : http://localhost:8180 (admin / admin)
+    volumes:
+      - ./Documentation/Technical/keycloak:/opt/keycloak/data/import:ro   # realm exporte user-management
+
+  # ============================================================ Spring Cloud
   eureka-server:
     build: ./Backend/eureka-server
     image: ${DOCKER_USER}/campusfind-eureka-server:1.0
@@ -89,11 +123,91 @@ services:
       - "8090:8090"
     depends_on:
       - eureka-server
+      - keycloak
     environment:
       - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      # Emetteur attendu dans le jeton (localhost) ; cles de signature lues dans le reseau Docker
+      - KEYCLOAK_ISSUER_URI=http://localhost:8180/realms/user-management
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/user-management/protocol/openid-connect/certs
 
-  # ------------------------------------------------------------ MS5 Study Community
+  # ============================================================ Microservices
+  # ---- MS1 User Management (Ahmed)
+  user-management-service:
+    build: ./Backend/user-management-service
+    image: ${DOCKER_USER}/campusfind-user-management:1.0
+    container_name: cf-user-management
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
+    environment:
+      - DB_URL=jdbc:mysql://mysql:3306/usermanagement?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - DB_USERNAME=usermanagement
+      - DB_PASSWORD=usermanagement_dev
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - KEYCLOAK_ISSUER_URI=http://localhost:8180/realms/user-management
+      - KEYCLOAK_JWK_SET_URI=http://keycloak:8180/realms/user-management/protocol/openid-connect/certs
+
+  # ---- MS2 Room Reservation (Ranya)
+  room-reservation-service:
+    build: ./Backend/room-reservation-service
+    image: ${DOCKER_USER}/campusfind-room-reservation:1.0
+    container_name: cf-room-reservation
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/reservation_db
+      - SPRING_DATASOURCE_USERNAME=community_app
+      - SPRING_DATASOURCE_PASSWORD=community_app
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - CONFIG_SERVER_URI=http://config-server:8888
+      - RABBITMQ_HOST=rabbitmq
+      - KEYCLOAK_TOKEN_URI=http://keycloak:8180/realms/user-management/protocol/openid-connect/token
+      - KEYCLOAK_CLIENT_SECRET=${ROOM_KEYCLOAK_SECRET:-room-reservation-dev-secret}
+
+  # ---- MS3 Lost & Found (Oumayma)
+  lost-found-service:
+    build: ./Backend/lost-found-service
+    image: ${DOCKER_USER}/campusfind-lost-found:1.0
+    container_name: cf-lost-found
+    restart: unless-stopped
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/lost_found_db
+      - SPRING_DATASOURCE_USERNAME=community_app
+      - SPRING_DATASOURCE_PASSWORD=community_app
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - KEYCLOAK_TOKENURI=http://keycloak:8180/realms/user-management/protocol/openid-connect/token   # = keycloak.token-uri
+      - KEYCLOAK_CLIENT_SECRET=${LOSTFOUND_KEYCLOAK_SECRET:-lost-found-dev-secret}
+    volumes:
+      - lostfound-uploads:/uploads/annonces
+
+  # ---- MS5 Study Community (Roua)
   study-community-service:
     build: ./Backend/study-community-service
     image: ${DOCKER_USER}/campusfind-study-community:1.0
@@ -114,10 +228,37 @@ services:
       - COMMUNITY_DB_PASSWORD=community_app
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
       - SPRING_RABBITMQ_HOST=rabbitmq
-      # Keycloak tourne sur le PC (docker-compose.infra.yml) : host.docker.internal = votre PC
-      - KEYCLOAK_TOKEN_URI=http://host.docker.internal:8180/realms/user-management/protocol/openid-connect/token
+      - KEYCLOAK_TOKEN_URI=http://keycloak:8180/realms/user-management/protocol/openid-connect/token
 
-  # ------------------------------------------------------------ MS7 Notification
+  # ---- MS6 Campus Issues (Wajdi)
+  campus-issues-service:
+    build: ./Backend/campus-issues-service      # Dockerfile multi-etapes de Wajdi (compile le jar lui-meme)
+    image: ${DOCKER_USER}/campusfind-campus-issues:1.0
+    container_name: cf-campus-issues
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=issues_db
+      - DB_USERNAME=community_app
+      - DB_PASSWORD=community_app
+      - RABBITMQ_HOST=rabbitmq
+      - EUREKA_URL=http://eureka-server:8761/eureka/
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - USER_SERVICE_URL=http://user-management-service:8081
+      - KEYCLOAK_ISSUER_URI=http://localhost:8180/realms/user-management
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8180/realms/user-management/protocol/openid-connect/certs
+
+  # ---- MS7 Notification (service partage, Node.js + MongoDB)
   notification-service:
     build: ./Backend/notification-messaging-service
     image: ${DOCKER_USER}/campusfind-notification:1.0
@@ -138,57 +279,7 @@ services:
       - EUREKA_HOST=eureka-server
       - INSTANCE_HOST=notification-service     # nom joint par la Gateway (lb://notification-service)
 
-  # ------------------------------------------------------------
-  # MS3 Lost & Found
-  lost-found-service:
-    build: ./Backend/lost-found-service
-    image: ${DOCKER_USER}/campusfind-lost-found:1.0
-    container_name: cf-lost-found
-    restart: unless-stopped
-    ports:
-      - "8083:8083"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      eureka-server:
-        condition: service_started
-      rabbitmq:
-        condition: service_healthy
-    environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/lost_found_db
-      - SPRING_DATASOURCE_USERNAME=community_app
-      - SPRING_DATASOURCE_PASSWORD=community_app
-      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
-      - SPRING_RABBITMQ_HOST=rabbitmq
-
-  # ------------------------------------------------------------
-  # MS2 Room Reservation
-  room-reservation-service:
-    build: ./Backend/room-reservation-service
-    image: ${DOCKER_USER}/campusfind-room-reservation:1.0
-    container_name: cf-room-reservation
-    restart: unless-stopped
-    ports:
-      - "8082:8082"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      eureka-server:
-        condition: service_started
-      rabbitmq:
-        condition: service_healthy
-    environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/reservation_db
-      - SPRING_DATASOURCE_USERNAME=community_app
-      - SPRING_DATASOURCE_PASSWORD=community_app
-      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
-      - CONFIG_SERVER_URI=http://config-server:8888
-      - RABBITMQ_HOST=rabbitmq
-      # Keycloak tourne sur le PC (docker-compose.infra.yml)
-      - KEYCLOAK_TOKEN_URI=http://host.docker.internal:8180/realms/user-management/protocol/openid-connect/token
-      - KEYCLOAK_CLIENT_SECRET=${ROOM_KEYCLOAK_SECRET:-}
-
-  # ------------------------------------------------------------ Frontend
+  # ============================================================ Frontend
   frontend:
     build: ./Frontend/campusfind-web
     image: ${DOCKER_USER}/campusfind-web:1.0
@@ -201,4 +292,6 @@ services:
 
 volumes:
   pg-data:
+  mysql-data:
   mongo-data:
+  lostfound-uploads:
