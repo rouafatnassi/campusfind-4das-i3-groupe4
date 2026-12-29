@@ -12,6 +12,7 @@ import { seDeconnecter } from '../../core/auth';
         <a routerLink="/admin" class="logo"><span class="logo-icone"></span> CampusFind Admin</a>
         <a class="nav-lien" routerLink="/admin" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }">Accueil</a>
         <a class="nav-lien" routerLink="/admin/utilisateurs" routerLinkActive="on">Utilisateurs</a>
+        <a class="nav-lien" routerLink="/admin/salles" routerLinkActive="on">Salles</a>
         <span class="muet">{{ session.nom() }}</span>
         <button class="sec petit" (click)="deconnecter()">Se déconnecter</button>
       </aside>

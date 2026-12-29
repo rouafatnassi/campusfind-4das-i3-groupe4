@@ -43,7 +43,10 @@ services:
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
-      KC_HOSTNAME: http://localhost:8180   # meme emetteur dans tous les jetons (front, PC et conteneurs)
+      # Emetteur des jetons toujours http://localhost:8180, meme si un conteneur
+      # demande le jeton via http://host.docker.internal:8180 (Study Community dans Docker)
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
     ports:
       - "8180:8180"
     volumes:
