@@ -1,5 +1,6 @@
 package tn.campusfind.campusissues.service;
 
+import tn.campusfind.campusissues.config.SecurityProperties;
 import tn.campusfind.campusissues.domain.Issue;
 import tn.campusfind.campusissues.domain.IssueComment;
 import tn.campusfind.campusissues.domain.IssueHistory;
@@ -11,6 +12,7 @@ import tn.campusfind.campusissues.dto.AddPhotoUrlRequest;
 import tn.campusfind.campusissues.dto.ChangeStatusRequest;
 import tn.campusfind.campusissues.dto.CommentResponse;
 import tn.campusfind.campusissues.dto.CreateIssueRequest;
+import tn.campusfind.campusissues.dto.CurrentUserResponse;
 import tn.campusfind.campusissues.dto.HistoryResponse;
 import tn.campusfind.campusissues.dto.IssueDetailResponse;
 import tn.campusfind.campusissues.dto.IssueMapper;
@@ -48,19 +50,29 @@ public class IssueService {
 	private final IssueHistoryRepository historyRepository;
 	private final PhotoStorage photoStorage;
 	private final ApplicationEventPublisher eventPublisher;
+	private final SecurityProperties securityProperties;
 
 	public IssueService(IssueRepository issueRepository,
 			IssuePhotoRepository photoRepository,
 			IssueCommentRepository commentRepository,
 			IssueHistoryRepository historyRepository,
 			PhotoStorage photoStorage,
-			ApplicationEventPublisher eventPublisher) {
+			ApplicationEventPublisher eventPublisher,
+			SecurityProperties securityProperties) {
 		this.issueRepository = issueRepository;
 		this.photoRepository = photoRepository;
 		this.commentRepository = commentRepository;
 		this.historyRepository = historyRepository;
 		this.photoStorage = photoStorage;
 		this.eventPublisher = eventPublisher;
+		this.securityProperties = securityProperties;
+	}
+
+	@Transactional(readOnly = true)
+	public CurrentUserResponse getCurrentUser() {
+		Long userId = SecurityUtils.requireUserId();
+		boolean admin = SecurityUtils.isAdmin();
+		return new CurrentUserResponse(userId, admin ? "ADMIN" : "STUDENT", admin, securityProperties.demoMode());
 	}
 
 	@Transactional
@@ -77,9 +89,9 @@ public class IssueService {
 	}
 
 	@Transactional(readOnly = true)
-	public Page<IssueSummaryResponse> listIssues(IssueStatus status, IssueType type, Long spaceId, Pageable pageable) {
+	public Page<IssueSummaryResponse> listIssues(IssueStatus status, IssueType type, Long spaceId, String q, Pageable pageable) {
 		Long userIdFilter = SecurityUtils.isAdmin() ? null : SecurityUtils.requireUserId();
-		return issueRepository.findAll(IssueSearch.of(userIdFilter, status, type, spaceId), pageable)
+		return issueRepository.findAll(IssueSearch.of(userIdFilter, status, type, spaceId, q), pageable)
 				.map(IssueMapper::toSummary);
 	}
 
@@ -114,19 +126,21 @@ public class IssueService {
 		IssueHistory history = issue.changeStatus(request.status(), adminId, request.note());
 		Issue saved = issueRepository.save(issue);
 
-		eventPublisher.publishEvent(new IssueStatusChangedEvent(
-				UUID.randomUUID().toString(),
-				Instant.now().toString(),
-				IssueEventPublisher.STATUS_CHANGED,
-				saved.getId(),
-				saved.getUserId(),
-				saved.getSpaceId(),
-				saved.getTitle(),
-				history.getOldStatus().name(),
-				history.getNewStatus().name(),
-				adminId,
-				history.getNote()
-		));
+		if (!adminId.equals(saved.getUserId())) {
+			eventPublisher.publishEvent(new IssueStatusChangedEvent(
+					UUID.randomUUID().toString(),
+					Instant.now().toString(),
+					IssueEventPublisher.STATUS_CHANGED_EVENT,
+					saved.getId(),
+					saved.getUserId(),
+					saved.getSpaceId(),
+					saved.getTitle(),
+					history.getOldStatus().name(),
+					history.getNewStatus().name(),
+					adminId,
+					history.getNote()
+			));
+		}
 		return IssueMapper.toDetail(saved);
 	}
 
@@ -166,17 +180,19 @@ public class IssueService {
 		IssueComment comment = issue.addComment(authorId, request.content());
 		issueRepository.saveAndFlush(issue);
 
-		eventPublisher.publishEvent(new IssueCommentAddedEvent(
-				UUID.randomUUID().toString(),
-				Instant.now().toString(),
-				IssueEventPublisher.COMMENT_ADDED,
-				issue.getId(),
-				comment.getId(),
-				authorId,
-				issue.getUserId(),
-				issue.getTitle(),
-				comment.getContent()
-		));
+		if (!authorId.equals(issue.getUserId())) {
+			eventPublisher.publishEvent(new IssueCommentAddedEvent(
+					UUID.randomUUID().toString(),
+					Instant.now().toString(),
+					IssueEventPublisher.COMMENT_ADDED_EVENT,
+					issue.getId(),
+					comment.getId(),
+					authorId,
+					issue.getUserId(),
+					issue.getTitle(),
+					comment.getContent()
+			));
+		}
 		return IssueMapper.toComment(comment);
 	}
 

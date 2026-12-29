@@ -8,9 +8,9 @@ spring:
     active: cloud
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/issues_db
-    username: wajdi
-    password: wajdi
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5436}/${DB_NAME:issues_db}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
 
   jpa:
     open-in-view: false
@@ -20,10 +20,10 @@ spring:
       hibernate.jdbc.time_zone: UTC
 
   rabbitmq:
-    host: localhost
-    port: 5672
-    username: wajdi
-    password: wajdi
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
     connection-timeout: 5s
 
   servlet:
@@ -76,11 +76,14 @@ info:
     description: Campus problem reports (equipment, electricity, cleanliness, internet)
 
 app:
+  security:
+    demo-mode: ${APP_SECURITY_DEMO_MODE:false}
+    demo-admin-ids: ${APP_SECURITY_DEMO_ADMIN_IDS:}
   storage:
     photos-dir: ./data/photos
     public-base-url: http://localhost:8086/api/issues/photos/files
   messaging:
-    exchange: freespace.events
+    exchange: ${APP_MESSAGING_EXCHANGE:issues.events}
 
 springdoc:
   swagger-ui:

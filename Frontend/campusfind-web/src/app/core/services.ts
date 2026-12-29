@@ -53,9 +53,13 @@ export const SERVICES: ServiceCampus[] = [
     description: 'Publiez, commentez et réagissez aux annonces des clubs et des étudiants.'
   },
   {
-    code: 'ms6', nom: 'Signalements campus', icone: 'alerte', route: '/app/services/ms6', disponible: false,
+    code: 'ms6', nom: 'Signalements campus', icone: 'alerte', route: '/app/signalements', disponible: true,
     backend: 'campus-issues',
-    description: 'Signalez une panne ou un problème sur le campus et suivez son traitement.'
+    description: 'Signalez une panne ou un problème sur le campus et suivez son traitement.',
+    sousMenu: [
+      { libelle: 'Signalements', route: '/app/signalements/liste' },
+      { libelle: 'Signaler un problème', route: '/app/signalements/nouveau' }
+    ]
   },
   {
     code: 'ms7', nom: 'Notifications', icone: 'cloche', route: '/app/notifications', disponible: true,

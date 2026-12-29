@@ -27,9 +27,10 @@ export const routes: Routes = [
       { path: 'communaute', loadChildren: () => import('./features/study-community/study-community.routes') },   // MS5
       { path: 'reservations', loadChildren: () => import('./features/room-reservation/room-reservation.routes') }, // MS2
       { path: 'objets-perdus', loadChildren: () => import('./features/lost-found/lost-found.routes') },            // MS3
+      { path: 'signalements', loadChildren: () => import('./features/campus-issues/campus-issues.routes') },      // MS6
       { path: 'notifications', loadChildren: () => import('./features/notifications/notifications.routes') },     // MS7
 
-      // Services pas encore integres (MS1, MS4, MS6) : page "bientot disponible"
+      // Services pas encore integres (MS1, MS4) : page "bientot disponible"
       { path: 'services/:code', loadComponent: () => import('./pages/service-a-venir.page').then(m => m.ServiceAVenirPage), title: 'Service · CampusFind' }
     ]
   },
