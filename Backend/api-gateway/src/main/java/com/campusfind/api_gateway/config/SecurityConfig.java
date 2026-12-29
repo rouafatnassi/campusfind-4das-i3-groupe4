@@ -37,6 +37,9 @@ public class SecurityConfig {
 						.pathMatchers(HttpMethod.GET, "/uploads/annonces/**").permitAll()
 						.pathMatchers("/api/users/me").hasAnyRole("STUDENT", "ADMIN")
 						.pathMatchers("/api/users/**").hasRole("ADMIN")
+						// MS2 : tout utilisateur connecte consulte les salles, seul l'ADMIN les gere
+						.pathMatchers(HttpMethod.GET, "/api/study-spaces/**", "/api/equipments/**").authenticated()
+						.pathMatchers("/api/study-spaces/**", "/api/equipments/**").hasRole("ADMIN")
 						.anyExchange().authenticated())
 				.oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter)))
 				.build();

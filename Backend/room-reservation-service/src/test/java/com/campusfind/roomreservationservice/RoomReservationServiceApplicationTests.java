@@ -138,7 +138,8 @@ class RoomReservationServiceApplicationTests {
                 .andExpect(jsonPath("$.security[0]['bearer-jwt']").exists())
                 .andExpect(jsonPath("$.paths['/api/reservations'].post.responses['201']").exists())
                 .andExpect(jsonPath("$.paths['/api/reservations'].post.responses['401']").exists())
-                .andExpect(jsonPath("$.paths['/api/reservations'].post.responses['409']").exists());
+                .andExpect(jsonPath("$.paths['/api/reservations'].post.responses['409']").exists())
+                .andExpect(jsonPath("$.paths['/api/study-spaces'].post.responses['403']").exists());
 
         mockMvc.perform(get("/swagger-ui/index.html"))
                 .andExpect(status().isOk());

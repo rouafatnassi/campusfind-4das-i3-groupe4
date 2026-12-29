@@ -55,6 +55,7 @@ public class StudySpaceController {
     @PostMapping
     @Operation(summary = "Create a study space")
     @ApiResponse(responseCode = "201", description = "Study space created")
+    @ApiResponse(responseCode = "403", description = "ADMIN role required (API Gateway)", content = @Content)
     @ApiResponse(responseCode = "400", description = "Invalid request data",
             content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "Equipment not found",
@@ -67,6 +68,7 @@ public class StudySpaceController {
     @PutMapping("/{id}")
     @Operation(summary = "Update a study space")
     @ApiResponse(responseCode = "200", description = "Study space updated")
+    @ApiResponse(responseCode = "403", description = "ADMIN role required (API Gateway)", content = @Content)
     @ApiResponse(responseCode = "400", description = "Invalid request data",
             content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "Study space or equipment not found",
@@ -78,6 +80,7 @@ public class StudySpaceController {
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete a study space")
     @ApiResponse(responseCode = "204", description = "Study space deleted")
+    @ApiResponse(responseCode = "403", description = "ADMIN role required (API Gateway)", content = @Content)
     @ApiResponse(responseCode = "404", description = "Study space not found",
             content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "409", description = "Study space has reservations",
