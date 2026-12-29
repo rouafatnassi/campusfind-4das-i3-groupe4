@@ -147,12 +147,16 @@ services:
     ports:
       - "8083:8083"
     depends_on:
+      postgres:
+        condition: service_healthy
       eureka-server:
         condition: service_started
       rabbitmq:
         condition: service_healthy
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/lost_found_db
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/lost_found_db
+      - SPRING_DATASOURCE_USERNAME=community_app
+      - SPRING_DATASOURCE_PASSWORD=community_app
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
       - SPRING_RABBITMQ_HOST=rabbitmq
 
