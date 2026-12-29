@@ -1,6 +1,6 @@
 # User Management Service
 
-Microservice REST Spring Boot autonome pour gérer les utilisateurs. Ce projet se trouve dans son propre dossier, à côté du projet AutoLoc.
+Microservice REST Spring Boot pour gérer les utilisateurs. Eureka et l'API Gateway sont des projets Spring Boot indépendants, placés dans des dossiers frères (`eureka-server` et `api-gateway`) afin de refléter l'architecture du dépôt GitHub.
 
 ## Prérequis
 
@@ -29,12 +29,12 @@ Le compte et le mot de passe ci-dessus sont réservés au développement local. 
 .\bin\kc.bat start-dev --http-port=8180
 ```
 
-Dans un autre terminal PowerShell, depuis le dossier `user-management-service`, démarrez l'application :
+Dans des terminaux PowerShell distincts, depuis le dossier `user-management-service`, démarrez les composants :
 
 1. Démarrez d'abord le serveur Eureka dans un terminal :
 
 ```powershell
-.\mvnw.cmd -f .\eureka-server\pom.xml spring-boot:run
+.\mvnw.cmd -f ..\eureka-server\pom.xml spring-boot:run
 ```
 
 Le tableau de bord Eureka est disponible sur `http://localhost:8761`. Il doit rester démarré pendant l'exécution des services.
@@ -51,10 +51,10 @@ Il s'enregistre automatiquement dans Eureka sous le nom `USER-MANAGEMENT-SERVICE
 3. Dans un autre terminal, démarrez l'API Gateway :
 
 ```powershell
-.\mvnw.cmd -f .\api-gateway\pom.xml spring-boot:run
+.\mvnw.cmd -f ..\api-gateway\pom.xml spring-boot:run
 ```
 
-La Gateway écoute sur `http://localhost:8082` et route `/api/users/**` vers le microservice via Eureka. Utilisez cette URL pour les requêtes Postman ; le service reste aussi accessible directement sur le port 8081 pour le diagnostic.
+La Gateway écoute sur `http://localhost:8082`, exige un jeton Bearer Keycloak valide, puis route les requêtes vers le microservice via Eureka. Le microservice valide également le jeton et applique les autorisations métier. Utilisez cette URL pour les requêtes Postman ; le service reste aussi accessible directement sur le port 8081 pour le diagnostic.
 
 Configuration optionnelle par variables d'environnement : `SERVER_PORT`, `EUREKA_SERVER_URL` (par défaut `http://localhost:8761/eureka/`), `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `KEYCLOAK_ISSUER_URI`, `KEYCLOAK_JWK_SET_URI` et `KEYCLOAK_CLIENT_ID`.
 
@@ -62,13 +62,13 @@ Configuration optionnelle par variables d'environnement : `SERVER_PORT`, `EUREKA
 
 - `id` : identifiant numérique
 - `firstName`, `lastName`, `pseudo`, `email`
-- `passwordHash` : hash BCrypt, jamais renvoyé par l'API
+- `keycloakId` : claim `sub` du jeton (les mots de passe sont gérés par Keycloak)
 - `profilePicture`, `bio`
 - `role` : `STUDENT` ou `ADMIN`
 - `status` : `ACTIVE`, `INACTIVE` ou `SUSPENDED`
 - `createdAt`, `updatedAt`
 
-Le statut est `ACTIVE` par défaut à la création. Keycloak authentifie les requêtes avec un jeton Bearer ; le microservice vérifie sa signature via le JWKS et son issuer. Les rôles `ADMIN` et `STUDENT` sont lus dans les claims Keycloak.
+Keycloak authentifie les requêtes avec un jeton Bearer. La Gateway et le microservice vérifient indépendamment sa signature via le JWKS et son issuer. La Gateway exige un jeton valide pour les routes utilisateurs ; le microservice lit les rôles `ADMIN` et `STUDENT` dans les claims Keycloak et applique les autorisations métier.
 
 ## API
 
@@ -77,34 +77,46 @@ URL directe du service (diagnostic) : `http://localhost:8081/api/users`
 
 | Méthode | Route | Description |
 |---|---|---|
-| `POST` | `/api/users` | Créer un utilisateur |
 | `GET` | `/api/users` | Lister les utilisateurs |
 | `GET` | `/api/users/{id}` | Lire un utilisateur |
 | `GET` | `/api/users/search?email=...` | Rechercher par email |
 | `PUT` | `/api/users/{id}` | Modifier un utilisateur |
-| `DELETE` | `/api/users/{id}` | Supprimer un utilisateur |
+| `DELETE` | `/api/users/{id}` | Désactiver un utilisateur |
+| `GET` | `/api/users/me` | Lire son propre profil (`STUDENT` ou `ADMIN`) |
+| `PUT` | `/api/users/me` | Modifier les champs autorisés de son propre profil |
 
-Exemple de création :
+Les comptes se créent dans Keycloak. Le profil local est créé au premier appel de `GET /api/users/me`, à partir des claims `sub`, `email`, `preferred_username`, `given_name` et `family_name`. L'email et le rôle viennent de Keycloak. `PUT /api/users/{id}` modifie le profil et le statut.
 
-```json
-{
-  "firstName": "Amira",
-  "lastName": "Ben Ali",
-  "pseudo": "amira",
-  "email": "amira@example.com",
-  "password": "unMotDePasseSolide",
-  "profilePicture": null,
-  "bio": "Etudiante",
-  "role": "STUDENT",
-  "status": "ACTIVE"
-}
+Toutes les routes exigent `Authorization: Bearer <access_token>`. `/api/users/me` accepte `STUDENT` et `ADMIN` ; les autres routes sont réservées à `ADMIN`. Un compte non `ACTIVE` reçoit `403` sur `/me`.
+
+Si la table `users` date de l'ancienne version (données de test), supprimez-la avant de démarrer : `DROP TABLE users;`.
+
+## Frontend CampusFind (MS1)
+
+Le frontend Angular se trouve dans `campusfind-web`. La page **Mon compte** permet à un étudiant connecté de consulter et modifier son profil personnel. Les opérations d'administration restent réservées au rôle `ADMIN`.
+
+Prérequis : Node.js 22.22.3+ (ou 24.15+) et npm. Pour le frontend CampusFind, utilisez la Gateway et le serveur Eureka du dépôt `campusfind-backend-local`. La Gateway autonome User Management décrite à l'étape 3 ci-dessus est différente : elle écoute sur `8082`, alors que le proxy du frontend cible `8090`.
+
+Depuis le dossier `user-management-service`, démarrez la Gateway CampusFind dans un terminal séparé :
+
+```powershell
+Set-Location ..\campusfind-backend-local\Backend\api-gateway
+.\mvnw.cmd spring-boot:run
 ```
 
-Sur `PUT`, les champs hors `password` sont requis. Si `password` est absent ou nul, le mot de passe existant est conservé. Les erreurs de validation retournent `400`, les ressources absentes `404` et les emails/pseudos déjà utilisés `409`.
+Elle s'enregistre auprès d'Eureka et écoute sur `http://localhost:8090`. Démarrez aussi Eureka depuis `campusfind-backend-local\Backend\eureka-server` si aucun serveur n'écoute déjà sur `8761`. Après avoir démarré Keycloak, User Management et ces services :
 
-Toutes les routes utilisateur nécessitent `Authorization: Bearer <access_token>` avec le rôle Keycloak `ADMIN`. `STUDENT` n'a pas accès au CRUD global ; une route de profil personnel devra être ajoutée avant d'autoriser un étudiant à lire ses propres données. Configure Postman en OAuth 2.0 Authorization Code avec PKCE, avec l'issuer `http://localhost:8180/realms/user-management` et le client `user-management-client`.
+```powershell
+Set-Location .\campusfind-web
+npm ci
+npm start
+```
 
-Keycloak gère l'authentification et l'émission des jetons. Le champ historique `passwordHash` reste utilisé par le CRUD local pour le moment ; il n'est pas utilisé pour vérifier les jetons ni pour ouvrir une session.
+Ouvrez `http://localhost:4200` et connectez-vous avec Keycloak. Configurez le client
+`user-management-client` en client public avec le flux Authorization Code et PKCE (S256), l'URI de
+redirection `http://localhost:4200/auth/callback` et l'origine Web `http://localhost:4200`. Le compte connecté
+doit posséder le rôle realm `STUDENT` ou `ADMIN`. Le proxy Angular relaie
+`/api/**` vers cette Gateway CampusFind sur le port 8090.
 
 ## Tests
 

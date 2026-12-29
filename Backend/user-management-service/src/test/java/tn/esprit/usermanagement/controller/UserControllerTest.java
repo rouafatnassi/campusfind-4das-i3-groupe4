@@ -1,10 +1,10 @@
 package tn.esprit.usermanagement.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -24,8 +24,7 @@ import tn.esprit.usermanagement.config.SecurityConfig;
 import tn.esprit.usermanagement.domain.Role;
 import tn.esprit.usermanagement.domain.UserStatus;
 import tn.esprit.usermanagement.service.UserService;
-import tn.esprit.usermanagement.web.CreateUserRequest;
-import tn.esprit.usermanagement.web.UserResponse;
+import tn.esprit.usermanagement.web.UserProfileResponse;
 
 @WebMvcTest(UserController.class)
 @Import(SecurityConfig.class)
@@ -41,52 +40,6 @@ class UserControllerTest {
     private JwtAuthenticationConverter jwtAuthenticationConverter;
 
     @Test
-    void createReturnsUserWithoutPasswordHashForAdminToken() throws Exception {
-        LocalDateTime now = LocalDateTime.now();
-        when(userService.create(any(CreateUserRequest.class))).thenReturn(
-                new UserResponse(1L, "Amira", "Ben Ali", "amira", "amira@example.com",
-                        null, null, Role.STUDENT, UserStatus.ACTIVE, now, now)
-        );
-
-        mockMvc.perform(post("/api/users")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
-                        .contentType("application/json")
-                        .content("""
-                                {
-                                  "firstName": "Amira",
-                                  "lastName": "Ben Ali",
-                                  "pseudo": "amira",
-                                  "email": "amira@example.com",
-                                  "password": "unMotDePasseSolide",
-                                  "role": "STUDENT"
-                                }
-                                """))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.status").value("ACTIVE"))
-                .andExpect(jsonPath("$.passwordHash").doesNotExist());
-    }
-
-    @Test
-    void createRejectsInvalidEmailForAdminToken() throws Exception {
-        mockMvc.perform(post("/api/users")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
-                        .contentType("application/json")
-                        .content("""
-                                {
-                                  "firstName": "Amira",
-                                  "lastName": "Ben Ali",
-                                  "pseudo": "amira",
-                                  "email": "pas-un-email",
-                                  "password": "unMotDePasseSolide",
-                                  "role": "STUDENT"
-                                }
-                                """))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors.email").exists());
-    }
-
-    @Test
     void allUserManagementRoutesRequireAdmin() throws Exception {
         when(userService.findAll()).thenReturn(List.of());
 
@@ -100,12 +53,18 @@ class UserControllerTest {
         mockMvc.perform(get("/api/users")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isOk());
+    }
 
-        mockMvc.perform(post("/api/users")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
-                        .contentType("application/json")
-                        .content("{}"))
-                .andExpect(status().isForbidden());
+    @Test
+    void studentCanReadOwnProfile() throws Exception {
+        when(userService.findOwnProfile(any(Jwt.class), eq(Role.STUDENT))).thenReturn(
+                new UserProfileResponse(1L, "Ahmed", "Khadraoui", "eudiant",
+                        "student@example.com", null, null, LocalDateTime.now(), LocalDateTime.now()));
+
+        mockMvc.perform(get("/api/users/me")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pseudo").value("eudiant"));
     }
 
     @Test
