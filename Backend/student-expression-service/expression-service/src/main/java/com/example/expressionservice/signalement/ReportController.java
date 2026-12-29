@@ -8,7 +8,6 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -31,7 +30,7 @@ public class ReportController {
 
     @PostMapping
     public ResponseEntity<ReportResponse> create(@Valid @RequestBody CreateReportRequest request) {
-        userManagementClient.getUserById(request.auteurId());
+        userManagementClient.getUserById(request.auteurId().longValue());
         Signalement report = service.create(
                 request.auteurId(),
                 request.publicationId(),

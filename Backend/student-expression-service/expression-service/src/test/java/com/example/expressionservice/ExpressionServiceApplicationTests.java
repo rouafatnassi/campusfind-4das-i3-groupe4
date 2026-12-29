@@ -68,7 +68,7 @@ class ExpressionServiceApplicationTests {
                                 """))
                 .andExpect(status().isCreated())
                 .andReturn();
-        Mockito.verify(userManagementClient).getUserById(42);
+        Mockito.verify(userManagementClient).getUserById(42L);
         String location = created.getResponse().getHeader("Location");
         assertTrue(location != null && !location.isBlank());
 

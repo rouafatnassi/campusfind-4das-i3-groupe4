@@ -34,7 +34,7 @@ public class CommentController {
             @PathVariable Long publicationId,
             @Valid @RequestBody CreateCommentRequest request
     ) {
-        userManagementClient.getUserById(request.auteurId());
+        userManagementClient.getUserById(request.auteurId().longValue());
         Commentaire comment = service.create(
                 publicationId,
                 request.auteurId(),

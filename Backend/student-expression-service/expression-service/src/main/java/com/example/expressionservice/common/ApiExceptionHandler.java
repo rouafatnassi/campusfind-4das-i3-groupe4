@@ -6,6 +6,7 @@ import com.example.expressionservice.reaction.ReactionConflictException;
 import com.example.expressionservice.reaction.ReactionNotFoundException;
 import com.example.expressionservice.signalement.ReportConflictException;
 import com.example.expressionservice.signalement.ReportNotFoundException;
+import feign.FeignException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -41,6 +42,22 @@ public class ApiExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ProblemDetail handleBadRequest(IllegalArgumentException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler(FeignException.NotFound.class)
+    public ProblemDetail handleUnknownUser(FeignException.NotFound exception) {
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                "L'utilisateur référencé n'existe pas"
+        );
+    }
+
+    @ExceptionHandler(FeignException.class)
+    public ProblemDetail handleUserManagementFailure(FeignException exception) {
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_GATEWAY,
+                "Échec de la communication avec le service de gestion des utilisateurs"
+        );
     }
 
 }

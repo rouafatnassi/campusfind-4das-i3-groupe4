@@ -34,7 +34,7 @@ public class ReactionController {
             @PathVariable Long publicationId,
             @Valid @RequestBody CreateReactionRequest request
     ) {
-        userManagementClient.getUserById(request.utilisateurId());
+        userManagementClient.getUserById(request.utilisateurId().longValue());
         Reaction reaction = service.create(publicationId, request.utilisateurId(), request.type());
         return ResponseEntity.created(URI.create(
                         "/api/publications/" + publicationId + "/reactions/" + reaction.getUtilisateurId()
@@ -56,7 +56,7 @@ public class ReactionController {
             @PathVariable Integer utilisateurId,
             @Valid @RequestBody UpdateReactionRequest request
     ) {
-        userManagementClient.getUserById(utilisateurId);
+        userManagementClient.getUserById(utilisateurId.longValue());
         return ReactionResponse.from(service.update(publicationId, utilisateurId, request.type()));
     }
 
@@ -65,7 +65,7 @@ public class ReactionController {
             @PathVariable Long publicationId,
             @PathVariable Integer utilisateurId
     ) {
-        userManagementClient.getUserById(utilisateurId);
+        userManagementClient.getUserById(utilisateurId.longValue());
         service.delete(publicationId, utilisateurId);
         return ResponseEntity.noContent().build();
     }

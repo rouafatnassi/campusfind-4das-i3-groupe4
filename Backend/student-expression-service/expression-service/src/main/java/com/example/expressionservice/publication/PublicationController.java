@@ -31,7 +31,7 @@ public class PublicationController {
 
     @PostMapping
     public ResponseEntity<PublicationResponse> create(@Valid @RequestBody CreatePublicationRequest request) {
-        userManagementClient.getUserById(request.auteurId());
+        userManagementClient.getUserById(request.auteurId().longValue());
         Publication publication = service.create(
                 request.auteurId(),
                 request.contenu(),
