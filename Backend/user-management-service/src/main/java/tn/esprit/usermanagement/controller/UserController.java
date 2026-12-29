@@ -44,6 +44,12 @@ public class UserController {
         return userService.findById(id);
     }
 
+    @GetMapping("/internal/{id}")
+    public ResponseEntity<Void> verifyUserExists(@PathVariable Long id) {
+        userService.findById(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/search")
     public UserResponse findByEmail(@RequestParam String email) {
         return userService.findByEmail(email);

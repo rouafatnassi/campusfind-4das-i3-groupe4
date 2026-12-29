@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Session } from '../core/session';
+import { seDeconnecter } from '../core/auth';
 import { SERVICES, serviceDeRoute } from '../core/services';
 import { Avatar } from '../components/avatar';
 import { Icone } from '../components/icone';
@@ -79,7 +80,6 @@ export class AppShell {
   }
 
   deconnecter() {
-    this.session.deconnecter();
-    this.router.navigate(['/']);
+    seDeconnecter();
   }
 }

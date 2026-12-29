@@ -5,23 +5,19 @@ Microservice REST Spring Boot autonome pour gérer les utilisateurs. Ce projet s
 ## Prérequis
 
 - Java 17+
-- MySQL Server 8 installé et démarré
+- Docker Desktop démarré
 - Le wrapper Maven fourni (`mvnw.cmd`), donc Maven n'a pas besoin d'être installé séparément
 
 ## Démarrage
 
-Connectez-vous à MySQL avec un compte administrateur (par exemple avec MySQL Workbench ou `mysql -u root -p`) et préparez la base et l'utilisateur utilisés par défaut par le service :
+Depuis la racine du dépôt, démarrez PostgreSQL partagé pour tous les microservices :
 
-```sql
-CREATE DATABASE IF NOT EXISTS usermanagement
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
-CREATE USER IF NOT EXISTS 'usermanagement'@'localhost'
-    IDENTIFIED BY 'usermanagement_dev';
-ALTER USER 'usermanagement'@'localhost'
-    IDENTIFIED BY 'usermanagement_dev';
-GRANT ALL PRIVILEGES ON usermanagement.* TO 'usermanagement'@'localhost';
+```powershell
+docker compose -f .\Backend\compose.database.yaml up -d
+docker compose -f .\Backend\compose.database.yaml ps
 ```
+
+Le conteneur crée la base `usermanagement` et son rôle dédié à la première initialisation. Les paramètres locaux sont déjà les valeurs par défaut de l'application : aucune variable d'environnement IntelliJ n'est requise. Voir `Backend\DATABASE.md` pour le serveur partagé et les bases des autres services.
 
 Le compte et le mot de passe ci-dessus sont réservés au développement local. Démarrez aussi Keycloak 26.4.7 avec le realm `user-management`, le client `user-management-client` et les rôles realm `ADMIN` et `STUDENT`. Dans un terminal PowerShell ouvert dans le dossier Keycloak extrait, lancez-le sur le port 8180 :
 

@@ -17,6 +17,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -36,6 +37,9 @@ class UserControllerTest {
 
     @MockitoBean
     private UserService userService;
+
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
     @Autowired
     private JwtAuthenticationConverter jwtAuthenticationConverter;
@@ -87,7 +91,7 @@ class UserControllerTest {
     }
 
     @Test
-    void allUserManagementRoutesRequireAdmin() throws Exception {
+    void userCollectionRoutesRequireAdmin() throws Exception {
         when(userService.findAll()).thenReturn(List.of());
 
         mockMvc.perform(get("/api/users"))
@@ -109,10 +113,26 @@ class UserControllerTest {
     }
 
     @Test
+    void expressionServiceCanOnlyVerifyUsersThroughInternalRoute() throws Exception {
+        when(userService.findById(42L)).thenReturn(
+                new UserResponse(42L, "Amira", "Ben Ali", "amira", "amira@example.com",
+                        null, null, Role.STUDENT, UserStatus.ACTIVE, LocalDateTime.now(), LocalDateTime.now())
+        );
+
+        mockMvc.perform(get("/api/users/internal/42")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_EXPRESSION_SERVICE"))))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/users/42")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_EXPRESSION_SERVICE"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void keycloakRealmRolesAreMappedToSpringAuthorities() {
         Jwt token = Jwt.withTokenValue("test-token")
                 .header("alg", "RS256")
-                .claim("realm_access", Map.of("roles", List.of("STUDENT", "ADMIN")))
+                .claim("realm_access", Map.of("roles", List.of("STUDENT", "ADMIN", "EXPRESSION_SERVICE")))
                 .build();
 
         var authentication = jwtAuthenticationConverter.convert(token);
@@ -122,5 +142,7 @@ class UserControllerTest {
                 authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN")));
         org.junit.jupiter.api.Assertions.assertTrue(
                 authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_STUDENT")));
+        org.junit.jupiter.api.Assertions.assertTrue(
+                authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_EXPRESSION_SERVICE")));
     }
 }

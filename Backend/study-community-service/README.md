@@ -29,7 +29,7 @@ salle) et s'y inscrire.
 |---|---|
 | Langage | Java 21 |
 | Framework | Spring Boot 4.1.2, Spring Cloud 2025.1.4 |
-| Base de données | PostgreSQL (port 5433, base `campusfind_community`) |
+| Base de données | PostgreSQL partagé (port 5433, base `campusfind_community`) |
 | Découverte | Eureka Client |
 | Communication synchrone | OpenFeign + Spring Cloud LoadBalancer |
 | Communication asynchrone | RabbitMQ (Spring AMQP) |
@@ -52,6 +52,8 @@ salle) et s'y inscrire.
 | Keycloak | 8180 | — |
 | RabbitMQ | 5672 / 15672 | — |
 | Frontend | 4200 | — |
+
+Pour démarrer PostgreSQL et initialiser les bases de tous les microservices, suivre `Backend/DATABASE.md`. Le service utilise les valeurs locales par défaut, sans variables d'environnement à saisir dans IntelliJ.
 
 Toutes les requêtes du frontend passent par la Gateway : `http://localhost:8090/api/community/**` est routé vers
 `lb://study-community-service`.
