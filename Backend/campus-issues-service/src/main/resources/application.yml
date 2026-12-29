@@ -46,7 +46,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          public-key-location: ${JWT_PUBLIC_KEY_LOCATION:classpath:keys/ms1-public.pem}
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/user-management}
 
 server:
   port: 8086
@@ -76,6 +76,8 @@ info:
     description: Campus problem reports (equipment, electricity, cleanliness, internet)
 
 app:
+  user-service:
+    url: ${USER_SERVICE_URL:http://localhost:8081}
   security:
     demo-mode: ${APP_SECURITY_DEMO_MODE:false}
     demo-admin-ids: ${APP_SECURITY_DEMO_ADMIN_IDS:}

@@ -21,6 +21,7 @@ interface Annonce { code: string; service: string; texte: string; lieu: string; 
         @if (session.id()) {
           <a class="bouton" routerLink="/app">Ouvrir mon espace</a>
         } @else {
+          <a class="bouton sec" routerLink="/inscription">S'inscrire</a>
           <a class="bouton" routerLink="/connexion">Se connecter</a>
         }
       </div>

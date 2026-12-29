@@ -59,3 +59,7 @@ This directory is excluded from Git via `.gitignore` (`data/`).
 | `APP_SECURITY_DEMO_MODE` | `false` (`true` in `local` profile) |
 | `APP_SECURITY_DEMO_ADMIN_IDS` | empty (`[2]` in `local` profile) |
 | `APP_MESSAGING_EXCHANGE` | `issues.events` |
+
+## Authentification Keycloak
+
+Les jetons sont validés avec le realm Keycloak `user-management` (`KEYCLOAK_ISSUER_URI`). Les rôles viennent de `realm_access.roles`. L'ID numérique de l'utilisateur est obtenu par `GET /api/users/me` sur User Management (`USER_SERVICE_URL`, port 8081), qui doit donc être démarré.

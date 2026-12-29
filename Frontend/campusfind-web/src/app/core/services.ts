@@ -67,7 +67,7 @@ export const SERVICES: ServiceCampus[] = [
     description: 'Recevez au bon moment les nouvelles qui vous concernent, venant de tous les services.'
   },
   {
-    code: 'ms1', nom: 'Mon compte', icone: 'utilisateur', route: '/app/services/ms1', disponible: false,
+    code: 'ms1', nom: 'Mon compte', icone: 'utilisateur', route: '/app/compte', disponible: true,
     backend: 'user-management-service',
     description: 'Gérez votre profil étudiant et vos préférences, avec un seul compte pour tout le campus.'
   }

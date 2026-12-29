@@ -30,6 +30,7 @@ services:
       - "5434:5432"          # 5434 cote PC : 5433 est deja pris par votre PostgreSQL local
     volumes:
       - pg-data:/var/lib/postgresql/data
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro   # cree reservation_db et lost_found_db
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U community_app -d campusfind_community"]
       interval: 5s
@@ -136,6 +137,56 @@ services:
       - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672
       - EUREKA_HOST=eureka-server
       - INSTANCE_HOST=notification-service     # nom joint par la Gateway (lb://notification-service)
+
+  # ------------------------------------------------------------
+  # MS3 Lost & Found
+  lost-found-service:
+    build: ./Backend/lost-found-service
+    image: ${DOCKER_USER}/campusfind-lost-found:1.0
+    container_name: cf-lost-found
+    restart: unless-stopped
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/lost_found_db
+      - SPRING_DATASOURCE_USERNAME=community_app
+      - SPRING_DATASOURCE_PASSWORD=community_app
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - SPRING_RABBITMQ_HOST=rabbitmq
+
+  # ------------------------------------------------------------
+  # MS2 Room Reservation
+  room-reservation-service:
+    build: ./Backend/room-reservation-service
+    image: ${DOCKER_USER}/campusfind-room-reservation:1.0
+    container_name: cf-room-reservation
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/reservation_db
+      - SPRING_DATASOURCE_USERNAME=community_app
+      - SPRING_DATASOURCE_PASSWORD=community_app
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - CONFIG_SERVER_URI=http://config-server:8888
+      - RABBITMQ_HOST=rabbitmq
+      # Keycloak tourne sur le PC (docker-compose.infra.yml)
+      - KEYCLOAK_TOKEN_URI=http://host.docker.internal:8180/realms/user-management/protocol/openid-connect/token
+      - KEYCLOAK_CLIENT_SECRET=${ROOM_KEYCLOAK_SECRET:-}
 
   # ------------------------------------------------------------ Frontend
   frontend:

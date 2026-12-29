@@ -20,6 +20,9 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, unique = true, updatable = false, length = 36)
+    private String keycloakId;
+
     @Column(nullable = false, length = 80)
     private String firstName;
 
@@ -31,9 +34,6 @@ public class User {
 
     @Column(nullable = false, unique = true, length = 254)
     private String email;
-
-    @Column(nullable = false, length = 60)
-    private String passwordHash;
 
     @Column(length = 500)
     private String profilePicture;
@@ -58,17 +58,15 @@ public class User {
     protected User() {
     }
 
-    public User(String firstName, String lastName, String pseudo, String email,
-                String passwordHash, String profilePicture, String bio, Role role, UserStatus status) {
+    public User(String keycloakId, String firstName, String lastName, String pseudo,
+                String email, Role role) {
+        this.keycloakId = keycloakId;
         this.firstName = firstName;
         this.lastName = lastName;
         this.pseudo = pseudo;
         this.email = email;
-        this.passwordHash = passwordHash;
-        this.profilePicture = profilePicture;
-        this.bio = bio;
         this.role = role;
-        this.status = status;
+        this.status = UserStatus.ACTIVE;
     }
 
     @PrePersist
@@ -88,7 +86,7 @@ public class User {
     public String getLastName() { return lastName; }
     public String getPseudo() { return pseudo; }
     public String getEmail() { return email; }
-    public String getPasswordHash() { return passwordHash; }
+    public String getKeycloakId() { return keycloakId; }
     public String getProfilePicture() { return profilePicture; }
     public String getBio() { return bio; }
     public Role getRole() { return role; }
@@ -96,18 +94,22 @@ public class User {
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 
-    public void update(String firstName, String lastName, String pseudo, String email,
-                       String passwordHash, String profilePicture, String bio, Role role, UserStatus status) {
+    public void updateProfile(String firstName, String lastName, String pseudo,
+                              String profilePicture, String bio) {
         this.firstName = firstName;
         this.lastName = lastName;
         this.pseudo = pseudo;
-        this.email = email;
-        if (passwordHash != null) {
-            this.passwordHash = passwordHash;
-        }
         this.profilePicture = profilePicture;
         this.bio = bio;
+    }
+
+    /** Email et rôle viennent de Keycloak. */
+    public void syncFromKeycloak(String email, Role role) {
+        this.email = email;
         this.role = role;
+    }
+
+    public void changeStatus(UserStatus status) {
         this.status = status;
     }
 }
