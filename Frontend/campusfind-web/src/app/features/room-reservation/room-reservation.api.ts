@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Reservation, ReservationRequest, StudySpace } from './room-reservation.models';
+import { Equipment, Reservation, ReservationRequest, StudySpace, StudySpaceRequest } from './room-reservation.models';
 import { Session } from '../../core/session';
 
 @Injectable({ providedIn: 'root' })
@@ -18,6 +18,23 @@ export class RoomReservationApi {
 
   salle(id: number): Observable<StudySpace> {
     return this.http.get<StudySpace>(`${this.sallesUrl}/${id}`);
+  }
+
+  // ---------- Salles : administration ----------
+  creerSalle(req: StudySpaceRequest): Observable<StudySpace> {
+    return this.http.post<StudySpace>(this.sallesUrl, req);
+  }
+
+  modifierSalle(id: number, req: StudySpaceRequest): Observable<StudySpace> {
+    return this.http.put<StudySpace>(`${this.sallesUrl}/${id}`, req);
+  }
+
+  supprimerSalle(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.sallesUrl}/${id}`);
+  }
+
+  equipements(): Observable<Equipment[]> {
+    return this.http.get<Equipment[]>('/api/equipments');
   }
 
   // ---------- Réservations ----------

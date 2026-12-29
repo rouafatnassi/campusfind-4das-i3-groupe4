@@ -23,7 +23,8 @@ export const routes: Routes = [
     loadComponent: () => import('./features/admin/admin-shell').then(m => m.AdminShell),
     children: [
       { path: '', loadComponent: () => import('./features/admin/admin-accueil.page').then(m => m.AdminAccueilPage), title: 'Administration · CampusFind' },
-      { path: 'utilisateurs', loadComponent: () => import('./features/admin/utilisateurs.page').then(m => m.UtilisateursPage), title: 'Utilisateurs · CampusFind' }
+      { path: 'utilisateurs', loadComponent: () => import('./features/admin/utilisateurs.page').then(m => m.UtilisateursPage), title: 'Utilisateurs · CampusFind' },
+      { path: 'salles', loadComponent: () => import('./features/room-reservation/admin-salles.page').then(m => m.AdminSallesPage), title: 'Salles · CampusFind' } // MS2
     ]
   },
   { path: 'kit-ui', loadComponent: () => import('./pages/kit-ui.page').then(m => m.KitUiPage), title: 'Kit UI · CampusFind' },
