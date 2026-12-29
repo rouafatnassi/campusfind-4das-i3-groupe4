@@ -48,9 +48,12 @@ export const SERVICES: ServiceCampus[] = [
     ]
   },
   {
-    code: 'ms4', nom: 'Expression étudiante', icone: 'megaphone', route: '/app/services/ms4', disponible: false,
+    code: 'ms4', nom: 'Expression étudiante', icone: 'megaphone', route: '/app/expression', disponible: true,
     backend: 'student-expression-service',
-    description: 'Publiez, commentez et réagissez aux annonces des clubs et des étudiants.'
+    description: 'Partagez vos expériences, posez vos questions et échangez avec les étudiants.',
+    sousMenu: [
+      { libelle: "Fil d'expression", route: '/app/expression' }
+    ]
   },
   {
     code: 'ms6', nom: 'Signalements campus', icone: 'alerte', route: '/app/signalements', disponible: true,

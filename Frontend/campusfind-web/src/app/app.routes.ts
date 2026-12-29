@@ -23,7 +23,8 @@ export const routes: Routes = [
     loadComponent: () => import('./features/admin/admin-shell').then(m => m.AdminShell),
     children: [
       { path: '', loadComponent: () => import('./features/admin/admin-accueil.page').then(m => m.AdminAccueilPage), title: 'Administration · CampusFind' },
-      { path: 'utilisateurs', loadComponent: () => import('./features/admin/utilisateurs.page').then(m => m.UtilisateursPage), title: 'Utilisateurs · CampusFind' }
+      { path: 'utilisateurs', loadComponent: () => import('./features/admin/utilisateurs.page').then(m => m.UtilisateursPage), title: 'Utilisateurs · CampusFind' },
+      { path: 'expression', loadComponent: () => import('./features/student-expression/admin-expression.page').then(m => m.AdminExpressionPage), title: 'Modération Expression · CampusFind' }
     ]
   },
   { path: 'kit-ui', loadComponent: () => import('./pages/kit-ui.page').then(m => m.KitUiPage), title: 'Kit UI · CampusFind' },
@@ -37,6 +38,7 @@ export const routes: Routes = [
       { path: 'communaute', loadChildren: () => import('./features/study-community/study-community.routes') },   // MS5
       { path: 'reservations', loadChildren: () => import('./features/room-reservation/room-reservation.routes') }, // MS2
       { path: 'objets-perdus', loadChildren: () => import('./features/lost-found/lost-found.routes') },            // MS3
+      { path: 'expression', loadChildren: () => import('./features/student-expression/student-expression.routes') }, // MS4
       { path: 'signalements', loadChildren: () => import('./features/campus-issues/campus-issues.routes') },      // MS6
       { path: 'notifications', loadChildren: () => import('./features/notifications/notifications.routes') },     // MS7
 

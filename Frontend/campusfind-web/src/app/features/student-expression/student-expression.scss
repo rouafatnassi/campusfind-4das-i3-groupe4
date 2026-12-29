@@ -1,0 +1,380 @@
+.expression,
+.expr-admin {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.expr-entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.expr-titre {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.expr-titre h1,
+.expr-titre p {
+  margin: 0;
+}
+
+.expr-titre p {
+  color: var(--muet);
+  margin-top: 4px;
+}
+
+.expr-icone {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: var(--service-clair);
+  color: var(--service);
+}
+
+.expr-composer {
+  border-top: 3px solid var(--service);
+}
+
+.expr-composer .champ,
+.expr-edition .champ {
+  margin-bottom: 10px;
+}
+
+.expr-composer textarea,
+.expr-edition textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+
+.expr-composer-pied,
+.expr-actions,
+.expr-actions-publication,
+.expr-fil-entete,
+.expr-pagination,
+.expr-publication-entete,
+.expr-auteur,
+.expr-commentaire-entete,
+.expr-admin-haut {
+  display: flex;
+  align-items: center;
+}
+
+.expr-composer-pied,
+.expr-fil-entete,
+.expr-actions-publication,
+.expr-pagination,
+.expr-admin-haut {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.expr-composer-options {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.expr-composer-options .champ {
+  min-width: 180px;
+  margin: 0;
+}
+
+.expr-anonyme {
+  margin: 0 0 9px;
+  color: var(--texte-2);
+}
+
+.expr-fil-entete {
+  margin: 26px 0 14px;
+}
+
+.expr-fil-entete h2,
+.expr-fil-entete p {
+  margin: 0;
+}
+
+.expr-fil-entete p {
+  margin-top: 4px;
+}
+
+.expr-filtre {
+  width: min(230px, 45%);
+}
+
+.expr-liste,
+.expr-admin-liste {
+  display: grid;
+  gap: 14px;
+}
+
+.expr-publication,
+.expr-admin-carte {
+  margin: 0;
+  padding: 20px;
+}
+
+.expr-publication-entete {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.expr-auteur {
+  min-width: 0;
+  gap: 10px;
+}
+
+.expr-auteur > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.expr-avatar {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--service-clair);
+  color: var(--service);
+  font-weight: 700;
+}
+
+.expr-avatar.anonyme {
+  background: var(--surface-2);
+  color: var(--muet);
+}
+
+.expr-contenu {
+  margin: 18px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.expr-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--bord);
+}
+
+.expr-reaction.actif {
+  background: var(--service-clair);
+  border-color: var(--service);
+}
+
+.expr-total-reactions {
+  margin-left: auto;
+  font-size: 13px;
+}
+
+.expr-actions,
+.expr-actions-publication,
+.expr-commentaire-actions,
+.expr-admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.expr-actions-publication {
+  padding-top: 11px;
+}
+
+.expr-actions-publication > button,
+.expr-commentaire-actions > button {
+  white-space: normal;
+  text-align: left;
+}
+
+.expr-commentaires {
+  margin-top: 14px;
+  padding: 15px;
+  border-radius: var(--rayon-s);
+  background: var(--surface-2);
+}
+
+.expr-commentaire {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--bord);
+}
+
+.expr-commentaire:last-of-type {
+  border-bottom: 0;
+}
+
+.expr-commentaire.expr-reponse {
+  padding-left: 13px;
+  border-left: 2px solid var(--service);
+}
+
+.expr-commentaire-entete {
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.expr-commentaire p {
+  margin: 7px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.expr-reponse-label {
+  display: block;
+  margin: 5px 0;
+  color: var(--muet);
+  font-size: 12px;
+}
+
+.expr-form-commentaire,
+.expr-edition-commentaire {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+  margin-top: 13px;
+}
+
+.expr-form-commentaire textarea,
+.expr-edition-commentaire textarea {
+  resize: vertical;
+  min-height: 42px;
+}
+
+.expr-edition-commentaire {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.expr-form-reponse {
+  margin-top: 10px;
+}
+
+.expr-signalement {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-s);
+  background: var(--surface-2);
+}
+
+.expr-signalement .champ {
+  margin-bottom: 8px;
+}
+
+.expr-edition {
+  margin-top: 16px;
+}
+
+.expr-pagination {
+  margin: 16px 0 32px;
+}
+
+.expr-erreur {
+  margin-bottom: 12px;
+}
+
+.expr-admin {
+  max-width: 1000px;
+}
+
+.expr-admin-haut h2 {
+  margin: 9px 0 0;
+  font-size: 18px;
+}
+
+.expr-admin-motif {
+  padding: 12px;
+  background: var(--surface-2);
+  border-radius: var(--rayon-s);
+  white-space: pre-wrap;
+}
+
+.expr-admin-actions {
+  margin-top: 14px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 640px) {
+  .expr-entete,
+  .expr-composer-pied,
+  .expr-fil-entete,
+  .expr-actions-publication,
+  .expr-pagination,
+  .expr-admin-haut {
+    align-items: stretch;
+  }
+
+  .expr-composer-pied,
+  .expr-fil-entete,
+  .expr-actions-publication,
+  .expr-pagination,
+  .expr-admin-haut {
+    flex-direction: column;
+  }
+
+  .expr-composer-options {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .expr-composer-options .champ,
+  .expr-filtre {
+    width: 100%;
+  }
+
+  .expr-anonyme {
+    margin-bottom: 0;
+  }
+
+  .expr-publication,
+  .expr-admin-carte {
+    padding: 15px;
+  }
+
+  .expr-publication-entete,
+  .expr-commentaire-entete {
+    align-items: flex-start;
+  }
+
+  .expr-reactions > button {
+    flex: 1 1 auto;
+  }
+
+  .expr-total-reactions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .expr-form-commentaire {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .expr-admin-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
