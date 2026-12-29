@@ -113,6 +113,49 @@ class UserControllerTest {
     }
 
     @Test
+    void currentProfileIsAvailableToStudentsAndUsesKeycloakIdentity() throws Exception {
+        LocalDateTime now = LocalDateTime.now();
+        when(userService.currentProfile(any(Jwt.class))).thenReturn(
+                new UserResponse(7L, "Etudiant", "Test", "campusfind.etudiant.test",
+                        "student@example.com", null, null, Role.STUDENT, UserStatus.ACTIVE, now, now)
+        );
+
+        mockMvc.perform(get("/api/users/me")
+                        .with(jwt()
+                                .jwt(token -> token.subject("keycloak-sub")
+                                        .claim("email", "student@example.com")
+                                        .claim("preferred_username", "campusfind.etudiant.test"))
+                                .authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(7))
+                .andExpect(jsonPath("$.role").value("STUDENT"));
+    }
+
+    @Test
+    void currentProfileUpdateIsAvailableToStudents() throws Exception {
+        LocalDateTime now = LocalDateTime.now();
+        when(userService.updateCurrentProfile(any(Jwt.class), any())).thenReturn(
+                new UserResponse(7L, "Etudiant", "Test", "nouveau-pseudo",
+                        "student@example.com", null, null, Role.STUDENT, UserStatus.ACTIVE, now, now)
+        );
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/users/me")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT")))
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "firstName": "Etudiant",
+                                  "lastName": "Test",
+                                  "pseudo": "nouveau-pseudo",
+                                  "profilePicture": null,
+                                  "bio": "Profil étudiant"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pseudo").value("nouveau-pseudo"));
+    }
+
+    @Test
     void expressionServiceCanOnlyVerifyUsersThroughInternalRoute() throws Exception {
         when(userService.findById(42L)).thenReturn(
                 new UserResponse(42L, "Amira", "Ben Ali", "amira", "amira@example.com",

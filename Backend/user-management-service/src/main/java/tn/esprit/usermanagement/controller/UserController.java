@@ -4,6 +4,8 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import tn.esprit.usermanagement.service.UserService;
 import tn.esprit.usermanagement.web.CreateUserRequest;
+import tn.esprit.usermanagement.web.UpdateOwnProfileRequest;
 import tn.esprit.usermanagement.web.UpdateUserRequest;
 import tn.esprit.usermanagement.web.UserResponse;
 
@@ -26,6 +29,17 @@ public class UserController {
 
     public UserController(UserService userService) {
         this.userService = userService;
+    }
+
+    @GetMapping("/me")
+    public UserResponse currentProfile(@AuthenticationPrincipal Jwt token) {
+        return userService.currentProfile(token);
+    }
+
+    @PutMapping("/me")
+    public UserResponse updateCurrentProfile(@AuthenticationPrincipal Jwt token,
+                                             @Valid @RequestBody UpdateOwnProfileRequest request) {
+        return userService.updateCurrentProfile(token, request);
     }
 
     @PostMapping

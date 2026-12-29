@@ -32,6 +32,9 @@ public class User {
     @Column(nullable = false, unique = true, length = 254)
     private String email;
 
+    @Column(unique = true, length = 255)
+    private String keycloakSubject;
+
     @Column(nullable = false, length = 60)
     private String passwordHash;
 
@@ -60,10 +63,17 @@ public class User {
 
     public User(String firstName, String lastName, String pseudo, String email,
                 String passwordHash, String profilePicture, String bio, Role role, UserStatus status) {
+        this(firstName, lastName, pseudo, email, passwordHash, profilePicture, bio, role, status, null);
+    }
+
+    public User(String firstName, String lastName, String pseudo, String email,
+                String passwordHash, String profilePicture, String bio, Role role, UserStatus status,
+                String keycloakSubject) {
         this.firstName = firstName;
         this.lastName = lastName;
         this.pseudo = pseudo;
         this.email = email;
+        this.keycloakSubject = keycloakSubject;
         this.passwordHash = passwordHash;
         this.profilePicture = profilePicture;
         this.bio = bio;
@@ -88,6 +98,7 @@ public class User {
     public String getLastName() { return lastName; }
     public String getPseudo() { return pseudo; }
     public String getEmail() { return email; }
+    public String getKeycloakSubject() { return keycloakSubject; }
     public String getPasswordHash() { return passwordHash; }
     public String getProfilePicture() { return profilePicture; }
     public String getBio() { return bio; }
@@ -109,5 +120,19 @@ public class User {
         this.bio = bio;
         this.role = role;
         this.status = status;
+    }
+
+    public void linkToKeycloak(String subject, Role role) {
+        this.keycloakSubject = subject;
+        this.role = role;
+    }
+
+    public void updateProfile(String firstName, String lastName, String pseudo,
+                              String profilePicture, String bio) {
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.pseudo = pseudo;
+        this.profilePicture = profilePicture;
+        this.bio = bio;
     }
 }
