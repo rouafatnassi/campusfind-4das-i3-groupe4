@@ -26,7 +26,7 @@ interface PendingFile {
   styleUrl: '../campus-issues.scss',
   template: `
     <div class="ci-module">
-      <a class="retour" [routerLink]="modeEdition() ? ['/app/signalements', id()] : ['/app/signalements/liste']">
+      <a class="retour" [routerLink]="modeEdition() ? [baseRoute(), id()] : [baseRoute(), 'liste']">
         ← {{ modeEdition() ? 'Retour au signalement' : 'Retour aux signalements' }}
       </a>
 
@@ -53,7 +53,7 @@ interface PendingFile {
             Ce signalement ne peut plus être modifié car il n'est plus au statut « Soumis » ou ne vous appartient pas.
           </p>
           <div class="ci-form-actions">
-            <a class="bouton sec" [routerLink]="['/app/signalements', id()]">Consulter le signalement</a>
+            <a class="bouton sec" [routerLink]="[baseRoute(), id()]">Consulter le signalement</a>
           </div>
         </div>
       } @else {
@@ -154,7 +154,7 @@ interface PendingFile {
             }
 
             <div class="ci-form-actions">
-              <a class="bouton sec" [routerLink]="modeEdition() ? ['/app/signalements', id()] : ['/app/signalements/liste']">
+              <a class="bouton sec" [routerLink]="modeEdition() ? [baseRoute(), id()] : [baseRoute(), 'liste']">
                 Annuler
               </a>
               <button type="submit" [disabled]="f.invalid || envoi()">
@@ -325,7 +325,7 @@ export class IssueFormPage implements OnInit, OnDestroy {
         next: saved => {
           this.envoi.set(false);
           this.ui.toast('Signalement mis à jour');
-          this.router.navigate(['/app/signalements', saved.id]);
+          this.router.navigate([this.baseRoute(), saved.id]);
         },
         error: e => {
           this.envoi.set(false);
@@ -347,7 +347,7 @@ export class IssueFormPage implements OnInit, OnDestroy {
         if (!pending.length) {
           this.envoi.set(false);
           this.ui.toast('Signalement envoyé');
-          this.router.navigate(['/app/signalements', created.id]);
+          this.router.navigate([this.baseRoute(), created.id]);
           return;
         }
 
@@ -367,7 +367,7 @@ export class IssueFormPage implements OnInit, OnDestroy {
           } else {
             this.ui.toast('Signalement envoyé');
           }
-          this.router.navigate(['/app/signalements', created.id]);
+          this.router.navigate([this.baseRoute(), created.id]);
         });
       },
       error: e => {
@@ -386,5 +386,9 @@ export class IssueFormPage implements OnInit, OnDestroy {
     const uid = this.api.currentUserId();
     const isOwner = uid !== null && issue.userId === uid;
     this.nonModifiable.set(issue.status !== 'SUBMITTED' || !isOwner || this.api.isAdmin());
+  }
+
+  baseRoute(): string {
+    return this.router.url.startsWith('/admin') ? '/admin/signalements' : '/app/signalements';
   }
 }

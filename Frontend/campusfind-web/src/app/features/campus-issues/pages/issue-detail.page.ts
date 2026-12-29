@@ -27,7 +27,7 @@ import { IssueStatusBadge } from '../components/issue-status-badge';
   styleUrl: '../campus-issues.scss',
   template: `
     <div class="ci-module">
-      <a class="retour" routerLink="/app/signalements/liste">← Retour aux signalements</a>
+      <a class="retour" routerLink="../liste">← Retour aux signalements</a>
 
       @if (erreur()) {
         <div class="ci-error" role="alert">{{ erreur() }}</div>
@@ -54,7 +54,7 @@ import { IssueStatusBadge } from '../components/issue-status-badge';
 
           @if (estProprietaireSoumis()) {
             <div class="ci-detail-actions">
-              <a class="bouton sec" [routerLink]="['/app/signalements', item.id, 'modifier']">Modifier</a>
+              <a class="bouton sec" [routerLink]="['modifier']">Modifier</a>
               <button type="button" class="danger" (click)="supprimerSignalement(item)">Supprimer</button>
             </div>
           }
@@ -348,7 +348,7 @@ export class IssueDetailPage implements OnInit {
     this.api.supprimer(item.id).subscribe({
       next: () => {
         this.ui.toast('Signalement supprimé');
-        this.router.navigate(['/app/signalements/liste']);
+        this.router.navigate([this.baseRoute(), 'liste']);
       },
       error: e => this.notifierErreur(e)
     });
@@ -483,5 +483,9 @@ export class IssueDetailPage implements OnInit {
     const msg = this.api.messageErreur(e);
     this.erreur.set(msg);
     this.ui.toast(msg, 'ko');
+  }
+
+  private baseRoute(): string {
+    return this.router.url.startsWith('/admin') ? '/admin/signalements' : '/app/signalements';
   }
 }

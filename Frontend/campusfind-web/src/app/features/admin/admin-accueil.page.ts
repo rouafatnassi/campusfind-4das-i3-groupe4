@@ -9,7 +9,10 @@ import { AdminApi, Compte } from './admin.api';
   imports: [RouterLink],
   template: `
     <div class="entete"><div><h1>Administration</h1><p>Vue d'ensemble des comptes.</p></div>
-      <a class="bouton" routerLink="/admin/utilisateurs">Gérer les utilisateurs</a></div>
+      <div class="boutons-ligne" style="margin: 0;">
+        <a class="bouton sec" routerLink="/admin/signalements">Gérer les signalements</a>
+        <a class="bouton" routerLink="/admin/utilisateurs">Gérer les utilisateurs</a>
+      </div></div>
     <div class="stats">
       @for (s of stats(); track s.libelle) { <div class="carte stat"><b>{{ s.valeur }}</b><span>{{ s.libelle }}</span></div> }
     </div>

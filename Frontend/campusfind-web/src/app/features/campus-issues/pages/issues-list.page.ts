@@ -42,7 +42,7 @@ import { IssueStatusBadge } from '../components/issue-status-badge';
           </p>
         </div>
         @if (!api.isAdmin()) {
-          <a class="bouton" routerLink="/app/signalements/nouveau">
+          <a class="bouton" routerLink="../nouveau">
             <app-icone nom="plus" [taille]="18" /> Signaler un problème
           </a>
         }
@@ -145,7 +145,7 @@ import { IssueStatusBadge } from '../components/issue-status-badge';
                 </div>
 
                 <h2>
-                  <a [routerLink]="['/app/signalements', issue.id]">{{ issue.title }}</a>
+                  <a [routerLink]="['..', issue.id]">{{ issue.title }}</a>
                 </h2>
 
                 <p class="ci-desc">{{ issue.description }}</p>
@@ -159,12 +159,12 @@ import { IssueStatusBadge } from '../components/issue-status-badge';
                 </div>
 
                 <div class="ci-card-footer">
-                  <a class="bouton sec petit" [routerLink]="['/app/signalements', issue.id]">
+                  <a class="bouton sec petit" [routerLink]="['..', issue.id]">
                     {{ api.isAdmin() ? 'Traiter / Détail' : 'Voir le détail' }}
                   </a>
                   @if (peutModifier(issue)) {
                     <div class="actions-droite">
-                      <a class="bouton sec petit" [routerLink]="['/app/signalements', issue.id, 'modifier']">Modifier</a>
+                      <a class="bouton sec petit" [routerLink]="['..', issue.id, 'modifier']">Modifier</a>
                       <button type="button" class="danger petit" (click)="supprimer(issue)">Supprimer</button>
                     </div>
                   }
@@ -195,7 +195,7 @@ import { IssueStatusBadge } from '../components/issue-status-badge';
               <p>Aucun signalement enregistré pour le moment.</p>
             } @else {
               <p>Aucun signalement pour le moment. Signalez un premier problème pour en suivre le traitement.</p>
-              <a class="bouton petit" routerLink="/app/signalements/nouveau">Signaler un problème</a>
+              <a class="bouton petit" routerLink="../nouveau">Signaler un problème</a>
             }
           </div>
         }

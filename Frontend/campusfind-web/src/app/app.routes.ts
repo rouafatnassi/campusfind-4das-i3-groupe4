@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { AccueilPage } from './pages/accueil.page';
 import { ConnexionPage } from './pages/connexion.page';
 import { AppShell } from './layout/app-shell';
-import { connecteGuard } from './core/session';
+import { adminGuard, connecteGuard } from './core/session';
 import { TableauDeBordPage } from './pages/tableau-de-bord.page';
 
 /**
@@ -16,6 +16,15 @@ export const routes: Routes = [
   // ---------- Pages publiques ----------
   { path: '', component: AccueilPage, title: 'CampusFind · Tout le campus au même endroit' },
   { path: 'connexion', component: ConnexionPage, title: 'Connexion · CampusFind' },
+  {
+    path: 'admin', canActivate: [adminGuard],
+    loadComponent: () => import('./features/admin/admin-shell').then(m => m.AdminShell),
+    children: [
+      { path: '', loadComponent: () => import('./features/admin/admin-accueil.page').then(m => m.AdminAccueilPage), title: 'Administration · CampusFind' },
+      { path: 'utilisateurs', loadComponent: () => import('./features/admin/utilisateurs.page').then(m => m.UtilisateursPage), title: 'Utilisateurs · CampusFind' },
+      { path: 'signalements', loadChildren: () => import('./features/campus-issues/campus-issues.routes') }
+    ]
+  },
   { path: 'kit-ui', loadComponent: () => import('./pages/kit-ui.page').then(m => m.KitUiPage), title: 'Kit UI · CampusFind' },
 
   // ---------- Application (etudiant connecte) ----------
