@@ -34,6 +34,8 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
+                        // Documentation Swagger (lue par l'API Gateway sans jeton)
+                        .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/users/internal/**").hasRole("EXPRESSION_SERVICE")
                         .requestMatchers("/api/users/me").hasAnyRole("ADMIN", "STUDENT")
                         .requestMatchers("/api/users/**").hasRole("ADMIN")

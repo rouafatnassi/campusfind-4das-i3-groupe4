@@ -24,6 +24,10 @@ app.get(['/health', '/actuator/health'], sante);
 app.get(['/info', '/actuator/info'], (req, res) => res.json({
   app: { name: 'notification-service', description: 'MS7 - Notification Service CampusFind', version: pkg.version }
 }));
+// Documentation OpenAPI (Swagger), lue par l'API Gateway : /notification/v3/api-docs
+const openapi = require('./openapi');
+app.get('/v3/api-docs', (req, res) => res.json(openapi));
+
 app.get('/', (req, res) => res.json({ service: 'notification-service', api: '/api/notifications/me' }));
 
 app.use('/api/notifications', notificationRoutes);

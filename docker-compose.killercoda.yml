@@ -56,6 +56,8 @@ services:
     image: rabbitmq:4-management
     container_name: cf-rabbitmq
     restart: unless-stopped
+    environment:
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "-rabbit loopback_users []"
     ports:
       - "5672:5672"
       - "15672:15672"        # interface web : http://localhost:15672 (guest / guest)
@@ -197,6 +199,42 @@ services:
     volumes:
       - lostfound-uploads:/uploads/annonces
 
+  # ---- MS4 Student Expression (Tansim)
+  expression-service:
+    image: ${DOCKER_USER}/campusfind-expression:1.0
+    container_name: cf-expression
+    restart: unless-stopped
+    ports:
+      - "8084:8084"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+      eureka-server:
+        condition: service_started
+      user-management-service:
+        condition: service_started
+    environment:
+      SERVER_PORT: 8084
+      DB_URL: jdbc:postgresql://postgres:5432/campusfind_expression
+      DB_USERNAME: expression_app
+      DB_PASSWORD: expression_dev
+      JPA_DDL_AUTO: update
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      KEYCLOAK_TOKEN_URI: http://keycloak:8180/realms/user-management/protocol/openid-connect/token
+      USER_MANAGEMENT_CLIENT_ID: expression-service
+      USER_MANAGEMENT_CLIENT_SECRET: expression-service-dev-secret
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/user-management
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8180/realms/user-management/protocol/openid-connect/certs
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USERNAME: guest
+      RABBITMQ_PASSWORD: guest
+    volumes:
+      - expression-uploads:/app/uploads
+
   # ---- MS5 Study Community (Roua)
   study-community-service:
     image: ${DOCKER_USER}/campusfind-study-community:1.0
@@ -212,9 +250,9 @@ services:
       eureka-server:
         condition: service_started
     environment:
-      - COMMUNITY_DB_URL=jdbc:postgresql://postgres:5432/campusfind_community
-      - COMMUNITY_DB_USER=community_app
-      - COMMUNITY_DB_PASSWORD=community_app
+      - DB_URL=jdbc:postgresql://postgres:5432/campusfind_community
+      - DB_USERNAME=community_app
+      - DB_PASSWORD=community_app
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
       - SPRING_RABBITMQ_HOST=rabbitmq
       - KEYCLOAK_TOKEN_URI=http://keycloak:8180/realms/user-management/protocol/openid-connect/token
@@ -234,9 +272,7 @@ services:
       eureka-server:
         condition: service_started
     environment:
-      - DB_HOST=postgres
-      - DB_PORT=5432
-      - DB_NAME=issues_db
+      - DB_URL=jdbc:postgresql://postgres:5432/issues_db
       - DB_USERNAME=community_app
       - DB_PASSWORD=community_app
       - RABBITMQ_HOST=rabbitmq
@@ -310,4 +346,5 @@ volumes:
   mysql-data:
   mongo-data:
   lostfound-uploads:
+  expression-uploads:
   grafana-data:
