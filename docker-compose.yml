@@ -258,9 +258,9 @@ services:
       eureka-server:
         condition: service_started
     environment:
-      - COMMUNITY_DB_URL=jdbc:postgresql://postgres:5432/campusfind_community
-      - COMMUNITY_DB_USER=community_app
-      - COMMUNITY_DB_PASSWORD=community_app
+      - DB_URL=jdbc:postgresql://postgres:5432/campusfind_community
+      - DB_USERNAME=community_app
+      - DB_PASSWORD=community_app
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
       - SPRING_RABBITMQ_HOST=rabbitmq
       - KEYCLOAK_TOKEN_URI=http://keycloak:8180/realms/user-management/protocol/openid-connect/token
@@ -281,9 +281,7 @@ services:
       eureka-server:
         condition: service_started
     environment:
-      - DB_HOST=postgres
-      - DB_PORT=5432
-      - DB_NAME=issues_db
+      - DB_URL=jdbc:postgresql://postgres:5432/issues_db
       - DB_USERNAME=community_app
       - DB_PASSWORD=community_app
       - RABBITMQ_HOST=rabbitmq
@@ -325,8 +323,38 @@ services:
     depends_on:
       - api-gateway
 
+  # ---- Monitoring (valeur ajoutee) : Prometheus collecte, Grafana affiche
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: cf-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - study-community-service
+      - api-gateway
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    container_name: cf-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
 volumes:
   pg-data:
   mysql-data:
   mongo-data:
   lostfound-uploads:
+  grafana-data:

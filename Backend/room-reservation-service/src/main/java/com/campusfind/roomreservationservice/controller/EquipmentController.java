@@ -55,6 +55,7 @@ public class EquipmentController {
     @PostMapping
     @Operation(summary = "Create equipment")
     @ApiResponse(responseCode = "201", description = "Equipment created")
+    @ApiResponse(responseCode = "403", description = "ADMIN role required (API Gateway)", content = @Content)
     @ApiResponse(responseCode = "400", description = "Invalid request data",
             content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
     public ResponseEntity<EquipmentResponse> create(@Valid @RequestBody EquipmentRequest request) {
@@ -65,6 +66,7 @@ public class EquipmentController {
     @PutMapping("/{id}")
     @Operation(summary = "Update equipment")
     @ApiResponse(responseCode = "200", description = "Equipment updated")
+    @ApiResponse(responseCode = "403", description = "ADMIN role required (API Gateway)", content = @Content)
     @ApiResponse(responseCode = "400", description = "Invalid request data",
             content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "Equipment not found",
@@ -76,6 +78,7 @@ public class EquipmentController {
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete equipment")
     @ApiResponse(responseCode = "204", description = "Equipment deleted")
+    @ApiResponse(responseCode = "403", description = "ADMIN role required (API Gateway)", content = @Content)
     @ApiResponse(responseCode = "404", description = "Equipment not found",
             content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "409", description = "Equipment is assigned to a study space",

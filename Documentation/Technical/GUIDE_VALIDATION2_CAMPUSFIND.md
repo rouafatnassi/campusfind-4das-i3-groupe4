@@ -22,7 +22,7 @@ Légende : ✅ couvert · ⚠️ couvert, avec un point à connaître ou à fair
 | 2 | **Documentation (1 pt)** : Swagger accessible via la Gateway (endpoints, schémas, codes, jeton bearer) | ✅ *(corrigé)* | http://localhost:8090/swagger-ui.html → « Study Community Service » → bouton **Authorize** (bearer JWT) → **Try it out** passe par la Gateway |
 | 3 | **Contribution Git (1 pt)** | ✅ | 33 commits sur la période (`git log --author="Roua"`), branche `feat/study-community` et fusions de `main` |
 | 4 | **Réponses aux questions (4 pts)** | ⚠️ | À préparer : section 6 de ce document |
-| 5 | **Valeur ajoutée (2 pts)** | ✅ *(complété)* | Images sur Docker Hub (`rouaf/...`), déploiement cloud avec **GitHub Codespaces** (Killercoda demande désormais une carte, Play with Docker a fermé), **CI/CD GitHub Actions** (`.github/workflows/study-community-ci.yml`) |
+| 5 | **Valeur ajoutée (2 pts)** | ✅ *(complété)* | Images sur Docker Hub (`rouaf/...`), déploiement cloud avec **GitHub Codespaces** (Killercoda demande désormais une carte, Play with Docker a fermé), **CI/CD GitHub Actions** (`.github/workflows/study-community-ci.yml`), **monitoring Prometheus + Grafana** (`monitoring/`, ports 9090 et 3000) |
 
 ### Travail d'équipe (11 pts) : même note pour tous
 
@@ -220,6 +220,7 @@ http://localhost:8090/swagger-ui.html → **Study Community Service** :
 * https://hub.docker.com/u/rouaf : les images `campusfind-*`.
 * Le déploiement cloud (GitHub Codespaces) : vos captures, ou une démonstration en direct avec `docker compose -f docker-compose.killercoda.yml up -d`.
 * GitHub → onglet **Actions** → workflow « Study Community CI » en vert.
+* **Monitoring Prometheus + Grafana** : http://localhost:3000 (admin / admin) → Dashboards → CampusFind → « CampusFind - Study Community & Gateway ». Faites quelques actions dans le front : les courbes de requêtes et de temps de réponse bougent. Refaites le test 401/403 : la courbe « Gateway : requêtes par code HTTP » l'affiche. Dans Prometheus (http://localhost:9090 → Status → Targets), les cibles `study-community-service` et `api-gateway` sont UP.
 * `git log --author="Roua" --oneline | Measure-Object`, puis les branches et pull requests sur GitHub.
 
 ---
