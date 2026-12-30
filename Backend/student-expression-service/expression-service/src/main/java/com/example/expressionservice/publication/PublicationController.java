@@ -3,6 +3,7 @@ package com.example.expressionservice.publication;
 import com.example.expressionservice.user.CurrentUser;
 import com.example.expressionservice.user.UserManagementClient;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
@@ -33,7 +34,7 @@ public class PublicationController {
     }
 
     @PostMapping
-    public ResponseEntity<PublicationResponse> create(@Valid @ModelAttribute CreatePublicationRequest request) {
+    public ResponseEntity<PublicationResponse> create(@ParameterObject @Valid @ModelAttribute CreatePublicationRequest request) {
         currentUser.requireSelf(request.auteurId());
         userManagementClient.getUserById(request.auteurId().longValue());
         Publication publication = service.create(
@@ -48,7 +49,7 @@ public class PublicationController {
     }
 
     @GetMapping
-    public PagedModel<PublicationResponse> findAll(@PageableDefault(size = 20) Pageable pageable) {
+    public PagedModel<PublicationResponse> findAll(@ParameterObject @PageableDefault(size = 20) Pageable pageable) {
         Long me = currentUser.idOrNull();
         return new PagedModel<>(service.findAll(pageable)
                 .map(publication -> PublicationResponse.from(publication, isMine(publication, me))));
@@ -63,7 +64,7 @@ public class PublicationController {
     @PutMapping("/{id}")
     public PublicationResponse update(
             @PathVariable Long id,
-            @Valid @ModelAttribute UpdatePublicationRequest request
+            @ParameterObject @Valid @ModelAttribute UpdatePublicationRequest request
     ) {
         currentUser.requireOwnerOrAdmin(service.findById(id).getAuteurId());
         Publication publication = service.update(

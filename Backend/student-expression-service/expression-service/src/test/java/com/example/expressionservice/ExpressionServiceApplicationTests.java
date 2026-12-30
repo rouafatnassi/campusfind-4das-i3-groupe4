@@ -359,6 +359,14 @@ class ExpressionServiceApplicationTests {
     }
 
     @Test
+    void apiDocumentationIsPublic() throws Exception {
+        mockMvc.perform(get("/v3/api-docs").with(anonymous()))
+                .andExpect(status().isOk())
+                .andExpect(result -> assertTrue(result.getResponse().getContentAsString()
+                        .contains("/api/publications")));
+    }
+
+    @Test
     void rejectsAnonymousCalls() throws Exception {
         mockMvc.perform(get("/api/publications").with(anonymous()))
                 .andExpect(status().isUnauthorized());

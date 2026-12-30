@@ -30,6 +30,7 @@ public class ApiSecurityConfiguration {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/error", "/actuator/health/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/publications/images/**").permitAll()
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/signalements").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/signalements/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
