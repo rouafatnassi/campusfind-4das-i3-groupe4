@@ -160,6 +160,29 @@
   overflow-wrap: anywhere;
 }
 
+.expr-image-publication {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: 400px;
+  margin: 12px 0;
+  border-radius: var(--rayon-s);
+  object-fit: cover;
+  background: var(--surface-2);
+}
+
+.expr-champ-image input[type="file"] {
+  margin-top: 6px;
+  display: block;
+  width: 100%;
+  font-size: 14px;
+  color: var(--texte-2);
+}
+
+.expr-composer-options .expr-champ-image {
+  min-width: 200px;
+}
+
 .expr-reactions {
   display: flex;
   flex-wrap: wrap;

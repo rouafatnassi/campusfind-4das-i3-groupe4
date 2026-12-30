@@ -58,13 +58,18 @@ interface ResultatOperationReaction {
       </header>
 
       <form class="carte service expr-composer" (ngSubmit)="publier()">
-        <label class="champ">
-          Qu’aimeriez-vous partager ?
-          <textarea name="nouveau-contenu" rows="4" maxlength="10000" required
-                    [ngModel]="nouveauContenu()" (ngModelChange)="nouveauContenu.set($event)"
-                    placeholder="Racontez votre expérience, posez une question ou partagez un conseil…"></textarea>
-        </label>
-        <div class="expr-composer-pied">
+          <label class="champ">
+            Qu’aimeriez-vous partager ?
+            <textarea name="nouveau-contenu" rows="4" maxlength="10000" required
+                      [ngModel]="nouveauContenu()" (ngModelChange)="nouveauContenu.set($event)"
+                      placeholder="Racontez votre expérience, posez une question ou partagez un conseil…"></textarea>
+          </label>
+          <label class="champ expr-champ-image">
+            Image (facultative)
+            <input type="file" name="nouvelle-image" accept="image/*"
+                   (change)="nouvelleImage.set($event.target?.files?.[0] ?? null)" />
+          </label>
+          <div class="expr-composer-pied">
           <div class="expr-composer-options">
             <label class="champ">
               Catégorie
@@ -138,22 +143,34 @@ interface ResultatOperationReaction {
                               [ngModel]="contenuEdition()" (ngModelChange)="contenuEdition.set($event)"></textarea>
                   </label>
                   <div class="expr-composer-pied">
-                    <div class="expr-composer-options">
-                      <label class="champ">
-                        Catégorie
-                        <select [name]="'categorie-edition-' + publication.id" [ngModel]="categorieEdition()"
-                                (ngModelChange)="categorieEdition.set($event)">
-                          @for (categorie of categories; track categorie) {
-                            <option [value]="categorie">{{ libellesCategorie[categorie] }}</option>
-                          }
-                        </select>
-                      </label>
+                  <div class="expr-composer-options">
+                    <label class="champ">
+                      Catégorie
+                      <select [name]="'categorie-edition-' + publication.id" [ngModel]="categorieEdition()"
+                              (ngModelChange)="categorieEdition.set($event)">
+                        @for (categorie of categories; track categorie) {
+                          <option [value]="categorie">{{ libellesCategorie[categorie] }}</option>
+                        }
+                      </select>
+                    </label>
+                    <label class="case expr-anonyme">
+                      <input type="checkbox" [name]="'anonyme-edition-' + publication.id"
+                             [ngModel]="anonymeEdition()" (ngModelChange)="anonymeEdition.set($event)" />
+                      Publier anonymement
+                    </label>
+                    @if (publication.imageUrl) {
                       <label class="case expr-anonyme">
-                        <input type="checkbox" [name]="'anonyme-edition-' + publication.id"
-                               [ngModel]="anonymeEdition()" (ngModelChange)="anonymeEdition.set($event)" />
-                        Publier anonymement
+                        <input type="checkbox" [name]="'supprimer-image-edition-' + publication.id"
+                               [ngModel]="supprimerImageEdition()" (ngModelChange)="supprimerImageEdition.set($event)" />
+                        Retirer l’image
                       </label>
-                    </div>
+                    }
+                    <label class="champ expr-champ-image">
+                      Remplacer l’image
+                      <input type="file" [name]="'nouvelle-image-edition-' + publication.id" accept="image/*"
+                             (change)="nouvelleImageEdition.set($event.target?.files?.[0] ?? null)" />
+                    </label>
+                  </div>
                     <div class="expr-actions">
                       <button type="button" class="sec petit" (click)="editionId.set(null)">Annuler</button>
                       <button type="submit" class="petit"
@@ -165,6 +182,11 @@ interface ResultatOperationReaction {
                 </form>
               } @else {
                 <p class="expr-contenu">{{ publication.contenu }}</p>
+              }
+
+              @if (publication.imageUrl) {
+                <img [src]="publication.imageUrl" alt="Image de la publication"
+                     class="expr-image-publication" />
               }
 
               <div class="expr-reactions" aria-label="Réactions">
@@ -398,10 +420,13 @@ export class StudentExpressionPage implements OnInit {
   readonly nouveauContenu = signal('');
   readonly nouvelleCategorie = signal<CategoriePublication>('DISCUSSION');
   readonly nouvelleAnonyme = signal(false);
+  readonly nouvelleImage = signal<File | null>(null);
   readonly filtreCategorie = signal<CategoriePublication | ''>('');
   readonly contenuEdition = signal('');
   readonly categorieEdition = signal<CategoriePublication>('DISCUSSION');
   readonly anonymeEdition = signal(false);
+  readonly nouvelleImageEdition = signal<File | null>(null);
+  readonly supprimerImageEdition = signal(false);
   readonly page = signal(0);
   readonly totalPages = signal(0);
   private readonly commentairesBrouillons = signal<Record<number, string>>({});
@@ -482,11 +507,13 @@ export class StudentExpressionPage implements OnInit {
       auteurId,
       contenu,
       estAnonyme: this.nouvelleAnonyme(),
-      categorie: this.nouvelleCategorie()
+      categorie: this.nouvelleCategorie(),
+      image: this.nouvelleImage()
     }).subscribe({
       next: () => {
         this.nouveauContenu.set('');
         this.nouvelleAnonyme.set(false);
+        this.nouvelleImage.set(null);
         this.ui.toast('Votre publication a été créée.');
         this.chargerPublications(0);
       },
@@ -503,6 +530,8 @@ export class StudentExpressionPage implements OnInit {
     this.contenuEdition.set(publication.contenu);
     this.categorieEdition.set(publication.categorie);
     this.anonymeEdition.set(publication.estAnonyme);
+    this.nouvelleImageEdition.set(null);
+    this.supprimerImageEdition.set(false);
   }
 
   sauvegarderPublication(publication: Publication) {
@@ -512,11 +541,15 @@ export class StudentExpressionPage implements OnInit {
     this.api.modifierPublication(publication.id, {
       contenu,
       categorie: this.categorieEdition(),
-      estAnonyme: this.anonymeEdition()
+      estAnonyme: this.anonymeEdition(),
+      image: this.nouvelleImageEdition(),
+      supprimerImage: this.supprimerImageEdition()
     }).subscribe({
       next: updated => {
         this.publications.update(items => items.map(item => item.id === updated.id ? updated : item));
         this.editionId.set(null);
+        this.nouvelleImageEdition.set(null);
+        this.supprimerImageEdition.set(false);
         this.ui.toast('Votre publication a été modifiée.');
       },
       error: error => {

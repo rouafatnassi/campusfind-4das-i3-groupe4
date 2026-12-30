@@ -34,13 +34,29 @@ export class StudentExpressionApi {
   }
 
   creerPublication(request: CreatePublicationRequest): Observable<Publication> {
-    return this.http.post<Publication>(this.publicationsUrl, request, {
+    const formData = new FormData();
+    formData.set('auteurId', String(request.auteurId));
+    formData.set('contenu', request.contenu);
+    formData.set('estAnonyme', String(request.estAnonyme));
+    formData.set('categorie', request.categorie);
+    if (request.image) {
+      formData.set('image', request.image);
+    }
+    return this.http.post<Publication>(this.publicationsUrl, formData, {
       context: this.contexteSansToast()
     });
   }
 
   modifierPublication(id: number, request: UpdatePublicationRequest): Observable<Publication> {
-    return this.http.put<Publication>(`${this.publicationsUrl}/${id}`, request, {
+    const formData = new FormData();
+    formData.set('contenu', request.contenu);
+    formData.set('estAnonyme', String(request.estAnonyme));
+    formData.set('categorie', request.categorie);
+    formData.set('supprimerImage', String(request.supprimerImage ?? false));
+    if (request.image) {
+      formData.set('image', request.image);
+    }
+    return this.http.put<Publication>(`${this.publicationsUrl}/${id}`, formData, {
       context: this.contexteSansToast()
     });
   }

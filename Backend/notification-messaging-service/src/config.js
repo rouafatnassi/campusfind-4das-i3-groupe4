@@ -21,7 +21,8 @@ module.exports = {
     { exchange: 'community.events', cle: 'community.#' },     // MS5 Study Community
     { exchange: 'reservation.events', cle: 'reservation.#' },  // MS2 Room Reservation
     { exchange: 'lostfound.events', cle: 'lostfound.#' },      // MS3 Lost & Found
-    { exchange: 'issues.events', cle: 'issues.#' }             // MS6 Campus Issues
+    { exchange: 'issues.events', cle: 'issues.#' },            // MS6 Campus Issues
+    { exchange: 'campusfind.notifications', cle: 'PostCommented' } // MS4 Student Expression
   ],
 
   // Eureka : la Gateway route /api/notifications/** vers lb://notification-service

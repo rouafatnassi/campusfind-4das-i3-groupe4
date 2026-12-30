@@ -26,6 +26,7 @@ export interface Publication {
   dateCreation: string;
   dateModification: string;
   statut: string;
+  imageUrl: string | null;
 }
 
 export interface Commentaire {
@@ -63,12 +64,14 @@ export interface CreatePublicationRequest {
   contenu: string;
   estAnonyme: boolean;
   categorie: CategoriePublication;
+  image: File | null;
 }
 
 export interface UpdatePublicationRequest {
   contenu: string;
   estAnonyme: boolean;
   categorie: CategoriePublication;
+  image: File | null;
 }
 
 export interface CreateCommentRequest {
