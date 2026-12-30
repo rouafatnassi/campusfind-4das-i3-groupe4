@@ -16,6 +16,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import com.example.expressionservice.user.UserManagementClient;
+import com.example.expressionservice.user.CurrentUser;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.test.context.support.WithMockUser;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import java.nio.charset.StandardCharsets;
 
@@ -29,6 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser(roles = "ADMIN")
 class ExpressionServiceApplicationTests {
 
     @Autowired
@@ -42,6 +49,9 @@ class ExpressionServiceApplicationTests {
 
     @MockitoBean
     private UserManagementClient userManagementClient;
+
+    @MockitoBean
+    private CurrentUser currentUser;
 
     @BeforeEach
     void clearDatabase() {
@@ -345,6 +355,39 @@ class ExpressionServiceApplicationTests {
                                   "motif": "Signalement invalide"
                                 }
                                 """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsAnonymousCalls() throws Exception {
+        mockMvc.perform(get("/api/publications").with(anonymous()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void onlyAdminsCanReadReports() throws Exception {
+        mockMvc.perform(get("/api/signalements").with(user("student").roles("STUDENT")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void refusesToDeleteSomeoneElsesPublication() throws Exception {
+        String publication = createPublication();
+        Mockito.doThrow(new AccessDeniedException("refus"))
+                .when(currentUser).requireOwnerOrAdmin(42);
+
+        mockMvc.perform(delete(publication).with(user("student").roles("STUDENT")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void rejectsFilesThatAreNotImages() throws Exception {
+        mockMvc.perform(multipart("/api/publications")
+                        .file(new MockMultipartFile("image", "page.html", "text/html", new byte[]{1}))
+                        .param("auteurId", "42")
+                        .param("contenu", "Fichier interdit")
+                        .param("estAnonyme", "false")
+                        .param("categorie", "DISCUSSION"))
                 .andExpect(status().isBadRequest());
     }
 

@@ -1,6 +1,9 @@
 package com.example.expressionservice.notification;
 
 import com.example.expressionservice.commentaire.Commentaire;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageDeliveryMode;
 import org.springframework.amqp.core.MessageProperties;
@@ -16,6 +19,8 @@ import java.util.UUID;
 
 @Service
 public class NotificationEventPublisher {
+
+    private static final Logger LOG = LoggerFactory.getLogger(NotificationEventPublisher.class);
 
     private final RabbitTemplate rabbitTemplate;
     private final JsonMapper jsonMapper;
@@ -53,6 +58,11 @@ public class NotificationEventPublisher {
         properties.setDeliveryMode(MessageDeliveryMode.PERSISTENT);
         properties.setMessageId(event.eventId());
         byte[] body = jsonMapper.writeValueAsString(event).getBytes(StandardCharsets.UTF_8);
-        rabbitTemplate.send(exchange, routingKey, new Message(body, properties));
+        try {
+            rabbitTemplate.send(exchange, routingKey, new Message(body, properties));
+        } catch (AmqpException exception) {
+            // Le commentaire est enregistre meme si RabbitMQ est indisponible
+            LOG.warn("Notification {} non envoyee : {}", event.eventId(), exception.getMessage());
+        }
     }
 }

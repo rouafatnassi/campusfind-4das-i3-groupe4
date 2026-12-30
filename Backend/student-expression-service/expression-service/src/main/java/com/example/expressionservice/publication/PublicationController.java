@@ -1,5 +1,6 @@
 package com.example.expressionservice.publication;
 
+import com.example.expressionservice.user.CurrentUser;
 import com.example.expressionservice.user.UserManagementClient;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
@@ -23,14 +24,17 @@ public class PublicationController {
 
     private final PublicationService service;
     private final UserManagementClient userManagementClient;
+    private final CurrentUser currentUser;
 
-    public PublicationController(PublicationService service, UserManagementClient userManagementClient) {
+    public PublicationController(PublicationService service, UserManagementClient userManagementClient, CurrentUser currentUser) {
         this.service = service;
         this.userManagementClient = userManagementClient;
+        this.currentUser = currentUser;
     }
 
     @PostMapping
     public ResponseEntity<PublicationResponse> create(@Valid @ModelAttribute CreatePublicationRequest request) {
+        currentUser.requireSelf(request.auteurId());
         userManagementClient.getUserById(request.auteurId().longValue());
         Publication publication = service.create(
                 request.auteurId(),
@@ -40,17 +44,20 @@ public class PublicationController {
                 request.image()
         );
         return ResponseEntity.created(URI.create("/api/publications/" + publication.getId()))
-                .body(PublicationResponse.from(publication));
+                .body(PublicationResponse.from(publication, true));
     }
 
     @GetMapping
     public PagedModel<PublicationResponse> findAll(@PageableDefault(size = 20) Pageable pageable) {
-        return new PagedModel<>(service.findAll(pageable).map(PublicationResponse::from));
+        Long me = currentUser.idOrNull();
+        return new PagedModel<>(service.findAll(pageable)
+                .map(publication -> PublicationResponse.from(publication, isMine(publication, me))));
     }
 
     @GetMapping("/{id}")
     public PublicationResponse findById(@PathVariable Long id) {
-        return PublicationResponse.from(service.findById(id));
+        Publication publication = service.findById(id);
+        return PublicationResponse.from(publication, isMine(publication, currentUser.idOrNull()));
     }
 
     @PutMapping("/{id}")
@@ -58,6 +65,7 @@ public class PublicationController {
             @PathVariable Long id,
             @Valid @ModelAttribute UpdatePublicationRequest request
     ) {
+        currentUser.requireOwnerOrAdmin(service.findById(id).getAuteurId());
         Publication publication = service.update(
                 id,
                 request.contenu(),
@@ -66,12 +74,17 @@ public class PublicationController {
                 request.image(),
                 request.supprimerImage()
         );
-        return PublicationResponse.from(publication);
+        return PublicationResponse.from(publication, isMine(publication, currentUser.idOrNull()));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
+        currentUser.requireOwnerOrAdmin(service.findById(id).getAuteurId());
         service.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private static boolean isMine(Publication publication, Long userId) {
+        return userId != null && userId == publication.getAuteurId().longValue();
     }
 }

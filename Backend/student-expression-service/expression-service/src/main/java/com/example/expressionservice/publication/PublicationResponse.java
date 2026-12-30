@@ -11,9 +11,10 @@ public record PublicationResponse(
         Instant dateCreation,
         Instant dateModification,
         String statut,
-        String imageUrl
+        String imageUrl,
+        boolean estMienne
 ) {
-    public static PublicationResponse from(Publication publication) {
+    public static PublicationResponse from(Publication publication, boolean estMienne) {
         String imageUrl = publication.getImageUrl() == null
                 ? null
                 : "/api/publications/images/" + publication.getImageUrl();
@@ -26,7 +27,8 @@ public record PublicationResponse(
                 publication.getDateCreation(),
                 publication.getDateModification(),
                 publication.getStatut(),
-                imageUrl
+                imageUrl,
+                estMienne
         );
     }
 }

@@ -1,6 +1,7 @@
 package com.example.expressionservice.signalement;
 
 import jakarta.validation.Valid;
+import com.example.expressionservice.user.CurrentUser;
 import com.example.expressionservice.user.UserManagementClient;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PagedModel;
@@ -22,14 +23,17 @@ public class ReportController {
 
     private final ReportService service;
     private final UserManagementClient userManagementClient;
+    private final CurrentUser currentUser;
 
-    public ReportController(ReportService service, UserManagementClient userManagementClient) {
+    public ReportController(ReportService service, UserManagementClient userManagementClient, CurrentUser currentUser) {
         this.service = service;
         this.userManagementClient = userManagementClient;
+        this.currentUser = currentUser;
     }
 
     @PostMapping
     public ResponseEntity<ReportResponse> create(@Valid @RequestBody CreateReportRequest request) {
+        currentUser.requireSelf(request.auteurId());
         userManagementClient.getUserById(request.auteurId().longValue());
         Signalement report = service.create(
                 request.auteurId(),

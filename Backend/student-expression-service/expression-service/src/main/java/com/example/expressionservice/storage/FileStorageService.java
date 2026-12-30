@@ -26,6 +26,10 @@ public class FileStorageService {
     public String store(MultipartFile file) {
         Objects.requireNonNull(file, "File must not be null");
         String filename = UUID.randomUUID() + "_" + cleanFilename(file.getOriginalFilename());
+        // Les images sont lisibles sans jeton : aucun autre type de fichier n'est accepte
+        if (!filename.toLowerCase().matches(".*\\.(png|jpe?g|gif|webp)")) {
+            throw new IllegalArgumentException("Seules les images PNG, JPG, GIF et WEBP sont acceptées");
+        }
         try {
             if (!Files.exists(rootLocation)) {
                 Files.createDirectories(rootLocation);

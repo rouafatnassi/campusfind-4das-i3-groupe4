@@ -1,6 +1,7 @@
 package com.example.expressionservice.reaction;
 
 import jakarta.validation.Valid;
+import com.example.expressionservice.user.CurrentUser;
 import com.example.expressionservice.user.UserManagementClient;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PagedModel;
@@ -23,10 +24,12 @@ public class ReactionController {
 
     private final ReactionService service;
     private final UserManagementClient userManagementClient;
+    private final CurrentUser currentUser;
 
-    public ReactionController(ReactionService service, UserManagementClient userManagementClient) {
+    public ReactionController(ReactionService service, UserManagementClient userManagementClient, CurrentUser currentUser) {
         this.service = service;
         this.userManagementClient = userManagementClient;
+        this.currentUser = currentUser;
     }
 
     @PostMapping
@@ -34,6 +37,7 @@ public class ReactionController {
             @PathVariable Long publicationId,
             @Valid @RequestBody CreateReactionRequest request
     ) {
+        currentUser.requireSelf(request.utilisateurId());
         userManagementClient.getUserById(request.utilisateurId().longValue());
         Reaction reaction = service.create(publicationId, request.utilisateurId(), request.type());
         return ResponseEntity.created(URI.create(
@@ -56,6 +60,7 @@ public class ReactionController {
             @PathVariable Integer utilisateurId,
             @Valid @RequestBody UpdateReactionRequest request
     ) {
+        currentUser.requireSelf(utilisateurId);
         userManagementClient.getUserById(utilisateurId.longValue());
         return ReactionResponse.from(service.update(publicationId, utilisateurId, request.type()));
     }
@@ -65,6 +70,7 @@ public class ReactionController {
             @PathVariable Long publicationId,
             @PathVariable Integer utilisateurId
     ) {
+        currentUser.requireSelf(utilisateurId);
         userManagementClient.getUserById(utilisateurId.longValue());
         service.delete(publicationId, utilisateurId);
         return ResponseEntity.noContent().build();

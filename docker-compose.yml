@@ -238,6 +238,8 @@ services:
       KEYCLOAK_TOKEN_URI: http://keycloak:8180/realms/user-management/protocol/openid-connect/token
       USER_MANAGEMENT_CLIENT_ID: expression-service
       USER_MANAGEMENT_CLIENT_SECRET: expression-service-dev-secret
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/user-management
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8180/realms/user-management/protocol/openid-connect/certs
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USERNAME: guest
       RABBITMQ_PASSWORD: guest

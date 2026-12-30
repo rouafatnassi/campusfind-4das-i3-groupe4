@@ -27,6 +27,7 @@ export interface Publication {
   dateModification: string;
   statut: string;
   imageUrl: string | null;
+  estMienne?: boolean;
 }
 
 export interface Commentaire {

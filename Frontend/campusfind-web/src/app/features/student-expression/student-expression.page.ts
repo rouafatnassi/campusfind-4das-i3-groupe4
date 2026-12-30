@@ -451,7 +451,7 @@ export class StudentExpressionPage implements OnInit {
 
   peutGererPublication(publication: Publication): boolean {
     const id = this.idEtudiant();
-    return id !== null && publication.auteurId === id;
+    return publication.estMienne === true || (id !== null && publication.auteurId === id);
   }
 
   profondeur(commentaire: Commentaire, liste: Commentaire[]): number {

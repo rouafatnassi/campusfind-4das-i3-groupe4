@@ -1,6 +1,7 @@
 package com.example.expressionservice.commentaire;
 
 import jakarta.validation.Valid;
+import com.example.expressionservice.user.CurrentUser;
 import com.example.expressionservice.user.UserManagementClient;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PagedModel;
@@ -23,10 +24,12 @@ public class CommentController {
 
     private final CommentService service;
     private final UserManagementClient userManagementClient;
+    private final CurrentUser currentUser;
 
-    public CommentController(CommentService service, UserManagementClient userManagementClient) {
+    public CommentController(CommentService service, UserManagementClient userManagementClient, CurrentUser currentUser) {
         this.service = service;
         this.userManagementClient = userManagementClient;
+        this.currentUser = currentUser;
     }
 
     @PostMapping
@@ -34,6 +37,7 @@ public class CommentController {
             @PathVariable Long publicationId,
             @Valid @RequestBody CreateCommentRequest request
     ) {
+        currentUser.requireSelf(request.auteurId());
         userManagementClient.getUserById(request.auteurId().longValue());
         Commentaire comment = service.create(
                 publicationId,
@@ -66,11 +70,13 @@ public class CommentController {
             @PathVariable Long commentId,
             @Valid @RequestBody UpdateCommentRequest request
     ) {
+        currentUser.requireOwnerOrAdmin(service.findById(publicationId, commentId).getAuteurId());
         return CommentResponse.from(service.update(publicationId, commentId, request.contenu()));
     }
 
     @DeleteMapping("/{commentId}")
     public ResponseEntity<Void> delete(@PathVariable Long publicationId, @PathVariable Long commentId) {
+        currentUser.requireOwnerOrAdmin(service.findById(publicationId, commentId).getAuteurId());
         service.delete(publicationId, commentId);
         return ResponseEntity.noContent().build();
     }

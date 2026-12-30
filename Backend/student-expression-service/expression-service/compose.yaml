@@ -9,6 +9,7 @@ services:
       JPA_DDL_AUTO: update
       EUREKA_URL: ${EUREKA_URL:-http://host.docker.internal:8761/eureka/}
       KEYCLOAK_TOKEN_URI: ${KEYCLOAK_TOKEN_URI:-http://host.docker.internal:8180/realms/user-management/protocol/openid-connect/token}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://host.docker.internal:8180/realms/user-management/protocol/openid-connect/certs}
       USER_MANAGEMENT_CLIENT_ID: ${USER_MANAGEMENT_CLIENT_ID:-expression-service}
       USER_MANAGEMENT_CLIENT_SECRET: ${USER_MANAGEMENT_CLIENT_SECRET:?Set USER_MANAGEMENT_CLIENT_SECRET in .env}
       RABBITMQ_HOST: ${RABBITMQ_HOST:-host.docker.internal}
