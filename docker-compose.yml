@@ -339,6 +339,7 @@ services:
     depends_on:
       - study-community-service
       - api-gateway
+      - lost-found-service
 
   grafana:
     image: grafana/grafana:12.1.0
