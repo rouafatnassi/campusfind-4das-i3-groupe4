@@ -241,6 +241,8 @@ services:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USERNAME: guest
       RABBITMQ_PASSWORD: guest
+    volumes:
+      - expression-uploads:/app/uploads
 
   # ---- MS5 Study Community (Roua)
   study-community-service:
@@ -357,4 +359,5 @@ volumes:
   mysql-data:
   mongo-data:
   lostfound-uploads:
+  expression-uploads:
   grafana-data:

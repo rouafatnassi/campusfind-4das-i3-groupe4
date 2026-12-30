@@ -31,7 +31,7 @@ public class ImageController {
         try {
             Path file = fileStorage.load(filename);
             Resource resource = new UrlResource(file.toUri());
-            if (!resource.exists() || !resource.isReadable()) {
+            if (!Files.isRegularFile(file) || !resource.isReadable()) {
                 return ResponseEntity.notFound().build();
             }
             MediaType contentType = MediaType.APPLICATION_OCTET_STREAM;

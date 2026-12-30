@@ -68,6 +68,7 @@ export interface CreatePublicationRequest {
 }
 
 export interface UpdatePublicationRequest {
+  supprimerImage?: boolean;
   contenu: string;
   estAnonyme: boolean;
   categorie: CategoriePublication;

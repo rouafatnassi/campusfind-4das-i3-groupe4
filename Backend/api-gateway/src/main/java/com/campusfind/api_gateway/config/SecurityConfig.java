@@ -35,6 +35,7 @@ public class SecurityConfig {
 								"/v3/api-docs/**", "/*/v3/api-docs/**").permitAll()
 						// les balises <img> n'envoient pas de jeton
 						.pathMatchers(HttpMethod.GET, "/uploads/annonces/**").permitAll()
+						.pathMatchers(HttpMethod.GET, "/api/publications/images/**").permitAll()
 						.pathMatchers("/api/users/me").hasAnyRole("STUDENT", "ADMIN")
 						.pathMatchers("/api/users/**").hasRole("ADMIN")
 						// MS2 : tout utilisateur connecte consulte les salles, seul l'ADMIN les gere

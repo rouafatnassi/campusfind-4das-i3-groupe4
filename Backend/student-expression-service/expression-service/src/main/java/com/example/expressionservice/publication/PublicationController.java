@@ -1,7 +1,7 @@
 package com.example.expressionservice.publication;
 
 import com.example.expressionservice.user.UserManagementClient;
-import jakarta.validation.Validated;
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
@@ -30,7 +30,7 @@ public class PublicationController {
     }
 
     @PostMapping
-    public ResponseEntity<PublicationResponse> create(@Validated @ModelAttribute CreatePublicationRequest request) {
+    public ResponseEntity<PublicationResponse> create(@Valid @ModelAttribute CreatePublicationRequest request) {
         userManagementClient.getUserById(request.auteurId().longValue());
         Publication publication = service.create(
                 request.auteurId(),
@@ -56,7 +56,7 @@ public class PublicationController {
     @PutMapping("/{id}")
     public PublicationResponse update(
             @PathVariable Long id,
-            @Validated @ModelAttribute UpdatePublicationRequest request
+            @Valid @ModelAttribute UpdatePublicationRequest request
     ) {
         Publication publication = service.update(
                 id,
