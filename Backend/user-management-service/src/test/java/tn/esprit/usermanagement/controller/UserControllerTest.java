@@ -2,6 +2,7 @@ package tn.esprit.usermanagement.controller;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -56,6 +57,20 @@ class UserControllerTest {
     }
 
     @Test
+    void expressionServiceCanOnlyVerifyUserExistence() throws Exception {
+        when(userService.findById(1L)).thenReturn(null);
+
+        mockMvc.perform(get("/api/users/internal/1")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_EXPRESSION_SERVICE"))))
+                .andExpect(status().isNoContent());
+        verify(userService).findById(1L);
+
+        mockMvc.perform(get("/api/users/internal/1")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_STUDENT"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void studentCanReadOwnProfile() throws Exception {
         when(userService.findOwnProfile(any(Jwt.class), eq(Role.STUDENT))).thenReturn(
                 new UserProfileResponse(1L, "Ahmed", "Khadraoui", "eudiant",
@@ -81,5 +96,19 @@ class UserControllerTest {
                 authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN")));
         org.junit.jupiter.api.Assertions.assertTrue(
                 authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_STUDENT")));
+    }
+
+    @Test
+    void expressionServiceRealmRoleIsMappedToSpringAuthority() {
+        Jwt token = Jwt.withTokenValue("test-token")
+                .header("alg", "RS256")
+                .claim("realm_access", Map.of("roles", List.of("EXPRESSION_SERVICE")))
+                .build();
+
+        var authentication = jwtAuthenticationConverter.convert(token);
+
+        org.junit.jupiter.api.Assertions.assertNotNull(authentication);
+        org.junit.jupiter.api.Assertions.assertTrue(
+                authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_EXPRESSION_SERVICE")));
     }
 }

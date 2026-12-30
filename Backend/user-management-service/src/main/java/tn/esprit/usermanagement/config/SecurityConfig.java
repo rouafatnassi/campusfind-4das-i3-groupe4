@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -33,6 +34,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(HttpMethod.GET, "/api/users/internal/**").hasRole("EXPRESSION_SERVICE")
                         .requestMatchers("/api/users/me").hasAnyRole("ADMIN", "STUDENT")
                         .requestMatchers("/api/users/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
@@ -57,7 +59,9 @@ public class SecurityConfig {
         }
         List<GrantedAuthority> authorities = new ArrayList<>();
         roleNames.stream()
-                .filter(role -> role.equals(Role.ADMIN.name()) || role.equals(Role.STUDENT.name()))
+                .filter(role -> role.equals(Role.ADMIN.name())
+                        || role.equals(Role.STUDENT.name())
+                        || role.equals(Role.EXPRESSION_SERVICE.name()))
                 .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
                 .forEach(authorities::add);
         return authorities;

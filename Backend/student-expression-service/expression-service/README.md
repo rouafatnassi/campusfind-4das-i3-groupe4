@@ -17,4 +17,10 @@ Le service User Management doit utiliser le même realm Keycloak et Eureka. Il a
 
 Démarrer PostgreSQL, RabbitMQ, Keycloak, Eureka et User Management. Configurer la variable `USER_MANAGEMENT_CLIENT_SECRET` dans l'environnement de lancement d'Expression (par exemple dans la configuration IntelliJ), puis lancer le service sur le port `8084`.
 
-Pour Docker Compose, ajouter `USER_MANAGEMENT_CLIENT_SECRET` au fichier `.env` de ce dossier avec le secret du client Keycloak. Les variables `RABBITMQ_USERNAME` et `RABBITMQ_PASSWORD` restent également requises.
+## Lancement avec CampusFind
+
+Le `docker-compose.yml` à la racine démarre Expression avec PostgreSQL, RabbitMQ, Keycloak, Eureka et User Management. Le client Keycloak `expression-service` et son rôle de service sont créés depuis l'export du realm.
+
+Depuis la racine du dépôt, lancez toute la plateforme avec `docker compose up -d --build`, ou démarrez uniquement Expression et ses dépendances avec `docker compose up -d --build expression-service`.
+
+Le `compose.yaml` de ce dossier reste disponible pour un lancement isolé ; il attend alors des services externes sur l'hôte et les variables de son fichier `.env.example`.

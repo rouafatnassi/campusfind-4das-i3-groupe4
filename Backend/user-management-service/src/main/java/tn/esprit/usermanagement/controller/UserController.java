@@ -4,6 +4,7 @@ import org.springframework.security.core.Authentication;
 import tn.esprit.usermanagement.domain.Role;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -52,6 +53,12 @@ public class UserController {
     @GetMapping("/{id}")
     public UserResponse findById(@PathVariable Long id) {
         return userService.findById(id);
+    }
+
+    @GetMapping("/internal/{id}")
+    public ResponseEntity<Void> verifyUserExists(@PathVariable Long id) {
+        userService.findById(id);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
     @GetMapping("/search")

@@ -1,6 +1,7 @@
 {
   "realm": "user-management",
   "enabled": true,
+  "registrationAllowed": true,
   "sslRequired": "none",
   "accessTokenLifespan": 900,
   "roles": {
@@ -12,6 +13,21 @@
       {
         "name": "STUDENT",
         "description": "Etudiant CampusFind"
+      },
+      {
+        "name": "EXPRESSION_SERVICE",
+        "description": "Acces interne en lecture pour Student Expression"
+      },
+      {
+        "name": "default-roles-user-management",
+        "description": "${role_default-roles}",
+        "composite": true,
+        "composites": {
+          "realm": ["offline_access", "uma_authorization", "STUDENT"],
+          "client": {
+            "account": ["manage-account", "view-profile"]
+          }
+        }
       }
     ]
   },
@@ -34,7 +50,7 @@
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:4200/*##http://localhost:4200"
+        "post.logout.redirect.uris": "http://localhost:4200/*"
       }
     },
     {
@@ -69,6 +85,17 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true
+    },
+    {
+      "clientId": "expression-service",
+      "name": "Student Expression -> User Management",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "expression-service-dev-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
     }
   ],
   "users": [
@@ -94,6 +121,14 @@
       "serviceAccountClientId": "lost-found-client",
       "realmRoles": [
         "ADMIN"
+      ]
+    },
+    {
+      "username": "service-account-expression-service",
+      "enabled": true,
+      "serviceAccountClientId": "expression-service",
+      "realmRoles": [
+        "EXPRESSION_SERVICE"
       ]
     },
     {

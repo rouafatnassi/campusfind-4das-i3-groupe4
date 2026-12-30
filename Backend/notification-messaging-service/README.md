@@ -9,7 +9,7 @@ Il suit le document de conception `Documentation/Technical/CampusFind_Notificati
 | Port | **8087** |
 | Nom Eureka | `notification-service` (la Gateway route `/api/notifications/**` vers `lb://notification-service`) |
 | Base | MongoDB `notifications_db` |
-| File lue | `notifications.queue` (liée à `community.events` et `reservation.events`) |
+| File lue | `notifications.queue` (liée à `community.events`, `reservation.events`, `lostfound.events`, `issues.events` et `campusfind.notifications`) |
 | File d'erreurs | `notifications.dlq` |
 
 ## Architecture
@@ -44,6 +44,8 @@ src/
 ```
 
 L'événement actuel de **Room Reservation** (`reservation.confirmed` / `reservation.cancelled` avec `studentId`) est traduit automatiquement vers ce contrat (`domain/evenement.js`), sans modifier MS2.
+
+**Student Expression** publie `PostCommented` dans l'exchange topic `campusfind.notifications`; la file `notifications.queue` est liée à cette clé.
 
 Traitement d'un message :
 1. JSON invalide ou contrat incomplet → **DLQ** (`notifications.dlq`).
