@@ -6,6 +6,8 @@
   "accessTokenLifespan": 900,
   "roles": {
     "realm": [
+      { "name": "uma_authorization", "composite": false, "clientRole": false },
+      { "name": "offline_access", "composite": false, "clientRole": false },
       {
         "name": "ADMIN",
         "description": "Administrateur CampusFind (CRUD User Management)"
