@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -19,9 +20,9 @@ import com.example.expressionservice.user.UserManagementClient;
 import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -56,16 +57,12 @@ class ExpressionServiceApplicationTests {
 
     @Test
     void managesPublicationLifecycle() throws Exception {
-        MvcResult created = mockMvc.perform(post("/api/publications")
-                        .contentType(APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "auteurId": 42,
-                                  "contenu": "First test publication",
-                                  "estAnonyme": false,
-                                  "categorie": "EXPERIENCE"
-                                }
-                                """))
+        MvcResult created = mockMvc.perform(multipart("/api/publications")
+                        .param("auteurId", "42")
+                        .param("contenu", "First test publication")
+                        .param("estAnonyme", "false")
+                        .param("categorie", "EXPERIENCE")
+                        .file(new MockMultipartFile("image", "test.png", "image/png", new byte[]{1, 2, 3})))
                 .andExpect(status().isCreated())
                 .andReturn();
         Mockito.verify(userManagementClient).getUserById(42L);
@@ -79,6 +76,7 @@ class ExpressionServiceApplicationTests {
                 .getContentAsString();
         assertTrue(found.contains("\"auteurId\":42"));
         assertTrue(found.contains("\"statut\":\"PUBLISHED\""));
+        assertTrue(found.contains("\"imageUrl\":"));
 
         mockMvc.perform(get("/api/publications?page=0&size=101"))
                 .andExpect(status().isOk())
@@ -86,14 +84,10 @@ class ExpressionServiceApplicationTests {
                         .contains("\"size\":100")));
 
         String updated = mockMvc.perform(put(location)
-                        .contentType(APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "contenu": "Updated publication",
-                                  "estAnonyme": true,
-                                  "categorie": "CONSEIL"
-                                }
-                                """))
+                        .param("contenu", "Updated publication")
+                        .param("estAnonyme", "true")
+                        .param("categorie", "CONSEIL")
+                        .param("supprimerImage", "false"))
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse()
@@ -107,31 +101,21 @@ class ExpressionServiceApplicationTests {
 
     @Test
     void rejectsPublicationWithoutRequiredFields() throws Exception {
-        mockMvc.perform(post("/api/publications")
-                        .contentType(APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "auteurId": null,
-                                  "contenu": " ",
-                                  "estAnonyme": null,
-                                  "categorie": null
-                                }
-                                """))
+        mockMvc.perform(multipart("/api/publications")
+                        .param("auteurId", "null")
+                        .param("contenu", " ")
+                        .param("estAnonyme", "null")
+                        .param("categorie", "null"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void anonymousPublicationDoesNotExposeItsAuthor() throws Exception {
-        MvcResult created = mockMvc.perform(post("/api/publications")
-                        .contentType(APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "auteurId": 42,
-                                  "contenu": "Publication anonyme",
-                                  "estAnonyme": true,
-                                  "categorie": "EXPERIENCE"
-                                }
-                                """))
+        MvcResult created = mockMvc.perform(multipart("/api/publications")
+                        .param("auteurId", "42")
+                        .param("contenu", "Publication anonyme")
+                        .param("estAnonyme", "true")
+                        .param("categorie", "EXPERIENCE"))
                 .andExpect(status().isCreated())
                 .andReturn();
 
@@ -147,7 +131,7 @@ class ExpressionServiceApplicationTests {
         String commentsPath = publication + "/commentaires";
 
         MvcResult rootComment = mockMvc.perform(post(commentsPath)
-                        .contentType(APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "auteurId": 10,
@@ -160,7 +144,7 @@ class ExpressionServiceApplicationTests {
         long rootId = idFromLocation(rootLocation);
 
         MvcResult reply = mockMvc.perform(post(commentsPath)
-                        .contentType(APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "auteurId": 11,
@@ -191,7 +175,7 @@ class ExpressionServiceApplicationTests {
                         .contains("Commentaire principal")));
 
         mockMvc.perform(put(rootLocation)
-                        .contentType(APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "contenu": "Commentaire modifié"
@@ -217,12 +201,12 @@ class ExpressionServiceApplicationTests {
                 }
                 """;
 
-        mockMvc.perform(post(reactionsPath).contentType(APPLICATION_JSON).content(reaction))
+        mockMvc.perform(post(reactionsPath).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(reaction))
                 .andExpect(status().isCreated());
-        mockMvc.perform(post(reactionsPath).contentType(APPLICATION_JSON).content(reaction))
+        mockMvc.perform(post(reactionsPath).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(reaction))
                 .andExpect(status().isConflict());
         mockMvc.perform(put(reactionsPath + "/21")
-                        .contentType(APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "type": "SUPPORT"
@@ -249,7 +233,7 @@ class ExpressionServiceApplicationTests {
         String reportPath = "/api/signalements";
 
         MvcResult comment = mockMvc.perform(post(publication + "/commentaires")
-                        .contentType(APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "auteurId": 31,
@@ -261,7 +245,7 @@ class ExpressionServiceApplicationTests {
         String commentLocation = comment.getResponse().getHeader("Location");
         long commentId = idFromLocation(commentLocation);
         MvcResult reply = mockMvc.perform(post(publication + "/commentaires")
-                        .contentType(APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "auteurId": 33,
@@ -273,7 +257,7 @@ class ExpressionServiceApplicationTests {
                 .andReturn();
         String replyLocation = reply.getResponse().getHeader("Location");
         MvcResult commentReport = mockMvc.perform(post(reportPath)
-                        .contentType(APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "auteurId": 32,
@@ -285,7 +269,7 @@ class ExpressionServiceApplicationTests {
                 .andReturn();
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch(
                         commentReport.getResponse().getHeader("Location") + "/moderation")
-                        .contentType(APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "statut": "RESOLVED",
@@ -300,7 +284,7 @@ class ExpressionServiceApplicationTests {
                                         .contains("Réponse à masquer")));
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch(
                                         "/api/signalements/moderation/commentaires/" + commentId + "/visibilite")
-                                        .contentType(APPLICATION_JSON)
+                                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                                         .content("""
                                                 {
                                                   "visibilite": "VISIBLE"
@@ -310,7 +294,7 @@ class ExpressionServiceApplicationTests {
         mockMvc.perform(get(replyLocation)).andExpect(status().isOk());
 
         MvcResult report = mockMvc.perform(post(reportPath)
-                        .contentType(APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "auteurId": 30,
@@ -328,7 +312,7 @@ class ExpressionServiceApplicationTests {
 
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch(
                         reportLocation + "/moderation")
-                        .contentType(APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "statut": "RESOLVED",
@@ -340,21 +324,21 @@ class ExpressionServiceApplicationTests {
                         .contains("\"statut\":\"RESOLVED\"")));
         mockMvc.perform(get(publication)).andExpect(status().isNotFound());
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch(
-                        "/api/signalements/moderation/publications/" + publicationId + "/visibilite")
-                        .contentType(APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "visibilite": "VISIBLE"
-                                }
-                                """))
-                .andExpect(status().isNoContent());
+                                        "/api/signalements/moderation/publications/" + publicationId + "/visibilite")
+                                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                                        .content("""
+                                                {
+                                                  "visibilite": "VISIBLE"
+                                                }
+                                                """))
+                                .andExpect(status().isNoContent());
         mockMvc.perform(get(publication)).andExpect(status().isOk());
     }
 
     @Test
     void requiresAReportToTargetExactlyOneResource() throws Exception {
         mockMvc.perform(post("/api/signalements")
-                        .contentType(APPLICATION_JSON)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "auteurId": 30,
@@ -365,16 +349,11 @@ class ExpressionServiceApplicationTests {
     }
 
     private String createPublication() throws Exception {
-        MvcResult result = mockMvc.perform(post("/api/publications")
-                        .contentType(APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "auteurId": 42,
-                                  "contenu": "Publication pour les tests",
-                                  "estAnonyme": false,
-                                  "categorie": "DISCUSSION"
-                                }
-                                """))
+        MvcResult result = mockMvc.perform(multipart("/api/publications")
+                        .param("auteurId", "42")
+                        .param("contenu", "Publication pour les tests")
+                        .param("estAnonyme", "false")
+                        .param("categorie", "DISCUSSION"))
                 .andExpect(status().isCreated())
                 .andReturn();
         return result.getResponse().getHeader("Location");

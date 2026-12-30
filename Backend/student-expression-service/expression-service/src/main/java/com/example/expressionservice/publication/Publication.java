@@ -43,6 +43,9 @@ public class Publication {
     @Column(nullable = false, length = 30)
     private String statut;
 
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
     protected Publication() {
     }
 
@@ -51,6 +54,11 @@ public class Publication {
         this.contenu = contenu;
         this.estAnonyme = estAnonyme;
         this.categorie = categorie;
+    }
+
+    public Publication(Integer auteurId, String contenu, boolean estAnonyme, PublicationCategory categorie, String imageUrl) {
+        this(auteurId, contenu, estAnonyme, categorie);
+        this.imageUrl = imageUrl;
     }
 
     @PrePersist
@@ -100,10 +108,25 @@ public class Publication {
         return statut;
     }
 
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
+
     public void update(String contenu, boolean estAnonyme, PublicationCategory categorie) {
         this.contenu = contenu;
         this.estAnonyme = estAnonyme;
         this.categorie = categorie;
+    }
+
+    public void update(String contenu, boolean estAnonyme, PublicationCategory categorie, String imageUrl) {
+        this.contenu = contenu;
+        this.estAnonyme = estAnonyme;
+        this.categorie = categorie;
+        this.imageUrl = imageUrl;
     }
 
     public void setStatut(String statut) {

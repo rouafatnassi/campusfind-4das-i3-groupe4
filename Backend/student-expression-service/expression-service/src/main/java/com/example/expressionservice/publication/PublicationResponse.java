@@ -10,9 +10,13 @@ public record PublicationResponse(
         PublicationCategory categorie,
         Instant dateCreation,
         Instant dateModification,
-        String statut
+        String statut,
+        String imageUrl
 ) {
     public static PublicationResponse from(Publication publication) {
+        String imageUrl = publication.getImageUrl() == null
+                ? null
+                : "/api/publications/images/" + publication.getImageUrl();
         return new PublicationResponse(
                 publication.getId(),
                 publication.isEstAnonyme() ? null : publication.getAuteurId(),
@@ -21,7 +25,8 @@ public record PublicationResponse(
                 publication.getCategorie(),
                 publication.getDateCreation(),
                 publication.getDateModification(),
-                publication.getStatut()
+                publication.getStatut(),
+                imageUrl
         );
     }
 }
