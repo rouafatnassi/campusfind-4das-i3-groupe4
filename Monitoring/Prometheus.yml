@@ -1,0 +1,29 @@
+# Prometheus : collecte des métriques CampusFind toutes les 10 secondes
+# Dans le réseau Docker Compose, on utilise les noms des services.
+
+global:
+  scrape_interval: 10s
+
+scrape_configs:
+  # Microservice Lost & Found (MS3)
+  - job_name: "lost-found-service"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["lost-found-service:8083"]
+
+  # Microservice Study Community
+  - job_name: "study-community-service"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["study-community-service:8085"]
+
+  # API Gateway
+  - job_name: "api-gateway"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["api-gateway:8090"]
+
+  # Prometheus lui-même
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
